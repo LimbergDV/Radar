@@ -15,6 +15,7 @@ from src.infrastructure.scheduler.sync_jobs import (
     stop_scheduler,
 )
 from src.presentation.routers import (
+    discover_router,
     feed_router,
     github_router,
     google_news_router,
@@ -62,6 +63,7 @@ app.include_router(google_news_router.router, prefix="/api/news", tags=["Google 
 app.include_router(github_router.router, prefix="/api/github", tags=["GitHub"])
 app.include_router(paper_router.router, prefix="/api/papers", tags=["Papers"])
 app.include_router(feed_router.router, prefix="/api", tags=["Feed"])
+app.include_router(discover_router.router, prefix="/api", tags=["Buscador"])
 
 
 @app.exception_handler(Exception)

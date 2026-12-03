@@ -51,6 +51,8 @@ class TestHandshake:
         assert {t.name for t in tools} == {
             "radar_stats",
             "radar_search",
+            "radar_discover",
+            "radar_track",
             "radar_get_video",
             "radar_get_transcript",
             "radar_get_article",

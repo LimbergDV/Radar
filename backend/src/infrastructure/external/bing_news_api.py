@@ -76,6 +76,27 @@ class BingNewsFetcher:
             logger.warning("Error de red en Bing News [%s]: %s", query.setmkt, exc)
             return []
 
+    async def search_live(
+        self, query: str, *, limit: int = 10, language: str = "es"
+    ) -> list[dict]:
+        """Busqueda puntual en el RSS, sin extraer el cuerpo del articulo.
+
+        La usa el buscador en vivo del MCP: devuelve titulo, enlace real y
+        fecha; descargar cada medio solo para una exploracion seria demasiado
+        lento (una peticion por articulo).
+        """
+        lang = (language or "es").split("-")[0].lower()
+        market = f"{lang}-{'US' if lang == 'en' else 'MX'}"
+        built = bing_uc.BingQuery(
+            query=query,
+            setmkt=market,
+            setlang=lang,
+            language=lang,
+            limit=max(1, limit),
+        )
+        pairs = await self._fetch_rss(built)
+        return [entry for entry, _ in pairs]
+
     async def _scrape_article(self, url: str) -> tuple[str | None, str | None]:
         """Descarga el HTML del medio y extrae texto + imagen."""
         try:

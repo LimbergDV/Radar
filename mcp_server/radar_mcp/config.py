@@ -46,6 +46,10 @@ class Settings:
     # sync está apagado por defecto: consume cuota de YouTube y hace scraping.
     enable_sync: bool = False
 
+    # Cambiar los temas que Radar sigue (radar_track). Se puede apagar con
+    # RADAR_ENABLE_TRACKING=0 para dejar el servidor en solo lectura.
+    enable_tracking: bool = True
+
     @property
     def has_api_key(self) -> bool:
         return bool(self.api_key)
@@ -59,6 +63,7 @@ def load_settings() -> Settings:
         max_content_chars=_env_int("RADAR_MAX_CONTENT_CHARS", 8_000),
         default_limit=min(_env_int("RADAR_DEFAULT_LIMIT", 20), 50),
         enable_sync=_env_bool("RADAR_ENABLE_SYNC", False),
+        enable_tracking=_env_bool("RADAR_ENABLE_TRACKING", True),
     )
 
 

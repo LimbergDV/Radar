@@ -82,6 +82,33 @@ class RadarClient:
             detail=_extract_detail(response),
         )
 
+    async def put_json(self, path: str, payload: dict) -> Any:
+        """PUT con cuerpo JSON. Lo usa `radar_track` para cambiar la config."""
+        url = f"{self.settings.api_url}{path}"
+        headers = {**self._headers(), "Content-Type": "application/json"}
+        try:
+            async with httpx.AsyncClient(
+                timeout=self.settings.timeout,
+                headers=headers,
+                transport=self._transport,
+            ) as client:
+                response = await client.put(url, json=payload)
+        except httpx.TimeoutException as exc:
+            raise RadarError(
+                f"Radar no respondió en {self.settings.timeout}s ({url})."
+            ) from exc
+        except httpx.HTTPError as exc:
+            raise RadarError(f"No se pudo contactar con Radar ({url}): {exc}") from exc
+
+        if response.status_code in (200, 201, 202):
+            return response.json()
+
+        raise RadarError(
+            self._explain(response),
+            status=response.status_code,
+            detail=_extract_detail(response),
+        )
+
     async def post_json(self, path: str, params: dict | None = None) -> Any:
         """POST sin cuerpo. Solo lo usan los endpoints de sincronización."""
         url = f"{self.settings.api_url}{path}"

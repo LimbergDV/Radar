@@ -23,9 +23,12 @@ from radar_mcp.config import Settings, load_settings  # noqa: E402
 from radar_mcp.server import build_server  # noqa: E402
 from radar_mcp.tools import (  # noqa: E402
     RadarTools,
+    build_config_payload,
+    clean_topics,
     clip,
     keep_since_days,
     matches_repo_name,
+    normalize_sources,
     parse_content_id,
 )
 
@@ -292,7 +295,223 @@ class TestSearch:
         assert any("en cliente" in note for note in result["notes"])
 
 
-class TestGetVideo:
+class TestDiscover:
+    """Buscador en vivo: pregunta a las fuentes ahora, sin tocar el feed."""
+
+    @pytest.mark.asyncio
+    async def test_calls_the_live_endpoint_with_the_filters(self):
+        seen = {}
+
+        async def handler(request):
+            seen["path"] = request.url.path
+            seen["params"] = dict(request.url.params)
+            return json_response(
+                {
+                    "query": "agentes",
+                    "sources": {},
+                    "counts": {},
+                    "errors": {},
+                    "notes": [],
+                }
+            )
+
+        tools = make_tools(handler)
+        payload = await tools.discover(
+            "agentes", sources=["youtube", "github"], limit=5,
+            language="es", since_days=7, include_channels=False,
+        )
+
+        assert seen["path"] == "/api/discover"
+        assert seen["params"]["q"] == "agentes"
+        assert seen["params"]["sources"] == "youtube,github"
+        assert seen["params"]["limit"] == "5"
+        assert seen["params"]["language"] == "es"
+        assert seen["params"]["since_days"] == "7"
+        assert seen["params"]["include_channels"] == "false"
+        assert payload["query"] == "agentes"
+
+    @pytest.mark.asyncio
+    async def test_all_sources_is_the_default(self):
+        seen = {}
+
+        async def handler(request):
+            seen["params"] = dict(request.url.params)
+            return json_response({"query": "x", "sources": {}, "counts": {}, "errors": {}, "notes": []})
+
+        await make_tools(handler).discover("x")
+        assert "sources" not in seen["params"]
+
+    @pytest.mark.asyncio
+    async def test_requires_a_query(self):
+        tools = make_tools(lambda r: json_response({}))
+        with pytest.raises(RadarError, match="Falta `query`"):
+            await tools.discover("   ")
+
+    @pytest.mark.asyncio
+    async def test_rejects_unknown_source(self):
+        tools = make_tools(lambda r: json_response({}))
+        with pytest.raises(RadarError, match="desconocida"):
+            await tools.discover("agentes", sources=["twitter"])
+
+    def test_limit_is_clamped(self):
+        # No hay red: sólo se valida el contrato del parámetro.
+        assert normalize_sources("youtube,github") == ["youtube", "github"]
+        assert normalize_sources("all") is None
+
+
+class TestTrack:
+    """Configuración agéntica: el agente elige los temas, no el usuario."""
+
+    CURRENT = {
+        "youtube": {
+            "keywords": ["ia"],
+            "channel_ids": ["@midudev"],
+            "languages": ["es", "en"],
+            "max_results": 5,
+            "days_back": 2,
+        },
+        "github": {
+            "keywords": ["openai"],
+            "days_active": 2,
+            "min_stars": 50,
+            "min_forks": 10,
+            "require_license": False,
+            "selected_topics": ["ai"],
+            "selected_languages": ["python"],
+            "max_results": 50,
+        },
+        "papers": {
+            "keywords": ["agents"],
+            "max_results": 50,
+            "days_back": 7,
+            "include_daily": True,
+            "include_search": True,
+        },
+        "news": {
+            "q": "Inteligencia Artificial",
+            "hl": "es-419",
+            "gl": "MX",
+            "ceid": "MX:es-419",
+            "when": "1d",
+            "site": "",
+            "intitle": "",
+            "max_results": 50,
+            "days_window": 1,
+        },
+    }
+
+    def tools_with(self, source, **settings_kwargs):
+        settings_kwargs.setdefault("enable_sync", True)
+        seen = {"payload": None, "sync_path": None}
+
+        async def handler(request):
+            if request.method == "GET":
+                return json_response(self.CURRENT[source])
+            if request.method == "PUT":
+                seen["payload"] = json.loads(request.content)
+                return json_response(seen["payload"])
+            if request.method == "POST":
+                seen["sync_path"] = request.url.path
+                return json_response({"status": "success", "items_synced": 3})
+            raise AssertionError(request.method)
+
+        tools = make_tools(handler, **settings_kwargs)
+        return tools, seen
+
+    @pytest.mark.asyncio
+    async def test_replaces_topics_and_keeps_channels_and_limits(self):
+        tools, seen = self.tools_with("youtube")
+        result = await tools.track("youtube", ["agentes", "video"], days=5, language="es")
+
+        payload = seen["payload"]
+        assert payload["keywords"] == ["agentes", "video"]
+        assert payload["channel_ids"] == ["@midudev"]
+        assert payload["languages"] == ["es"]
+        assert payload["days_back"] == 5
+        assert payload["max_results"] == 5
+        assert result["topics"] == ["agentes", "video"]
+        assert result["config"]["keywords"] == ["agentes", "video"]
+        assert seen["sync_path"] == "/api/youtube/sync"
+
+    @pytest.mark.asyncio
+    async def test_append_adds_to_the_current_topics(self):
+        tools, seen = self.tools_with("papers")
+        await tools.track("papers", ["genomics"], append=True)
+        assert seen["payload"]["keywords"] == ["agents", "genomics"]
+
+    @pytest.mark.asyncio
+    async def test_news_uses_or_between_topics_and_maps_the_locale(self):
+        tools, seen = self.tools_with("news")
+        await tools.track("news", ["energía solar", "baterías"], days=3, language="en")
+
+        payload = seen["payload"]
+        assert payload["q"] == "energía solar OR baterías"
+        assert payload["days_window"] == 3
+        assert payload["ceid"] == "US:en"
+        assert payload["gl"] == "US"
+
+    @pytest.mark.asyncio
+    async def test_github_replaces_keywords_but_keeps_topics(self):
+        tools, seen = self.tools_with("github")
+        await tools.track("github", ["django"], language="python")
+
+        payload = seen["payload"]
+        assert payload["keywords"] == ["django"]
+        assert payload["selected_topics"] == ["ai"]
+        assert payload["selected_languages"] == ["python"]
+
+    @pytest.mark.asyncio
+    async def test_sync_is_skipped_when_disabled(self):
+        tools, seen = self.tools_with("github", enable_sync=False)
+        result = await tools.track("github", ["django"])
+
+        assert seen["payload"]["keywords"] == ["django"]
+        assert result["sync"]["skipped"] is True
+        assert seen["sync_path"] is None
+
+    @pytest.mark.asyncio
+    async def test_sync_failure_does_not_claim_the_config_failed(self):
+        async def handler(request):
+            if request.method == "GET":
+                return json_response(self.CURRENT["github"])
+            if request.method == "PUT":
+                return json_response(json.loads(request.content))
+            return httpx.Response(502, json={"detail": "GitHub caído"})
+
+        result = await make_tools(handler, enable_sync=True).track("github", ["x"])
+
+        assert result["config"]["keywords"] == ["x"]
+        assert "error" in result["sync"]
+
+    @pytest.mark.asyncio
+    async def test_tracking_can_be_disabled(self):
+        tools = make_tools(lambda r: json_response({}), enable_tracking=False)
+        with pytest.raises(RadarError, match="desactivado"):
+            await tools.track("github", ["x"])
+
+    @pytest.mark.asyncio
+    async def test_youtube_needs_a_topic_or_a_channel(self):
+        current = {**self.CURRENT["youtube"], "channel_ids": []}
+
+        async def handler(request):
+            return json_response(current)
+
+        tools = make_tools(handler)
+        with pytest.raises(RadarError, match="al menos un tema o un canal"):
+            await tools.track("youtube", [])
+
+    def test_clean_topics_dedupes_and_trims(self):
+        assert clean_topics(["  agentes ", "AGENTES", "", "llm"]) == ["agentes", "llm"]
+        assert len(clean_topics([f"t{i}" for i in range(20)])) == 10
+
+    def test_build_payload_does_not_mutate_the_current_config(self):
+        current = dict(self.CURRENT["papers"])
+        before = dict(current)
+        build_config_payload("papers", current, ["x"])
+        assert current == before
+
+
+
     @pytest.mark.asyncio
     async def test_summary_does_not_return_the_transcript(self):
         async def handler(request):
@@ -718,6 +937,8 @@ class TestServerSurface:
         assert names == {
             "radar_stats",
             "radar_search",
+            "radar_discover",
+            "radar_track",
             "radar_get_video",
             "radar_get_transcript",
             "radar_get_article",

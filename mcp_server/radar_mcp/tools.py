@@ -246,6 +246,120 @@ def parse_content_id(content_id: str) -> tuple[str, str]:
     return kind.strip().lower(), rest.strip()
 
 
+# ────────────────── buscador en vivo y temas (config agéntica) ──────────────────
+
+MAX_TOPICS = 10
+
+# Idiomas que el buscador de noticias sabe mapear a un mercado de Bing.
+_NEWS_LOCALES = {
+    "es": {"hl": "es-419", "gl": "MX", "ceid": "MX:es-419"},
+    "en": {"hl": "en-US", "gl": "US", "ceid": "US:en"},
+}
+
+
+def clean_topics(topics: list[str] | None) -> list[str]:
+    """Normaliza temas: sin vacíos, sin duplicados (case-insensitive), tope 10."""
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for raw in topics or []:
+        value = " ".join(str(raw or "").split())
+        key = value.lower()
+        if not value or key in seen:
+            continue
+        seen.add(key)
+        cleaned.append(value)
+        if len(cleaned) >= MAX_TOPICS:
+            break
+    return cleaned
+
+
+def split_query_terms(query: str | None) -> list[str]:
+    """'a OR b' -> ['a', 'b']. El backend usa OR entre temas en noticias."""
+    import re
+
+    parts = re.split(r"\s+OR\s+", query or "", flags=re.IGNORECASE)
+    return clean_topics(parts)
+
+
+def normalize_sources(sources: list[str] | str | None) -> list[str] | None:
+    """Valida las fuentes del buscador. None/`all` -> todas."""
+    if not sources:
+        return None
+    if isinstance(sources, str):
+        sources = [part for part in sources.split(",") if part.strip()]
+    wanted = [str(source).strip().lower() for source in sources if str(source).strip()]
+    if not wanted or "all" in wanted:
+        return None
+    unknown = [source for source in wanted if source not in VALID_SOURCES]
+    if unknown:
+        raise RadarError(
+            f"Fuente(s) desconocida(s): {', '.join(unknown)}. "
+            f"Usa: {', '.join(VALID_SOURCES)}."
+        )
+    return list(dict.fromkeys(wanted))
+
+
+def build_config_payload(
+    source: str,
+    current: dict,
+    topics: list[str] | None,
+    *,
+    days: int | None = None,
+    language: str | None = None,
+    append: bool = False,
+) -> dict:
+    """Arma el PUT de configuración a partir de la config actual.
+
+    Se parte de `current` para no perder campos que el agente no toca (canales
+    de YouTube, topics de GitHub, límites...). Solo se reemplazan los criterios
+    de búsqueda que pide la herramienta.
+    """
+    payload = {k: v for k, v in (current or {}).items() if k != "last_search_at"}
+    clean = clean_topics(topics)
+
+    if source not in VALID_SOURCES:
+        raise RadarError(
+            f"source inválida: {source!r}. Usa una de: {', '.join(VALID_SOURCES)}"
+        )
+
+    previous = {
+        "youtube": lambda: list(current.get("keywords") or []),
+        "github": lambda: list(current.get("keywords") or []),
+        "papers": lambda: list(current.get("keywords") or []),
+        "news": lambda: split_query_terms(current.get("q")),
+    }[source]()
+    if append:
+        clean = clean_topics(previous + clean)
+
+    if source == "youtube":
+        payload["keywords"] = clean
+        if days:
+            payload["days_back"] = days
+        if language:
+            payload["languages"] = [language.split("-")[0].lower()]
+    elif source == "news":
+        payload["q"] = " OR ".join(clean)
+        if days:
+            payload["days_window"] = days
+        if language:
+            payload.update(_NEWS_LOCALES.get(language.split("-")[0].lower(), {}))
+    elif source == "github":
+        payload["keywords"] = clean
+        if days:
+            payload["days_active"] = days
+        if language:
+            payload["selected_languages"] = [language]
+    elif source == "papers":
+        payload["keywords"] = clean
+        if days:
+            payload["days_back"] = days
+    else:
+        raise RadarError(
+            f"source inválida: {source!r}. Usa una de: {', '.join(VALID_SOURCES)}"
+        )
+    return payload
+
+
 # ────────────────────────────────── tools ──────────────────────────────────
 
 
@@ -278,6 +392,127 @@ class RadarTools:
             "config": config,
             "api_url": self.settings.api_url,
         }
+
+    # ── buscador en vivo ──
+
+    async def discover(
+        self,
+        query: str,
+        sources: list[str] | None = None,
+        limit: int | None = None,
+        language: str | None = None,
+        since_days: int | None = None,
+        include_channels: bool = True,
+    ) -> dict:
+        """Busca un tema AHORA contra las APIs externas, sin tocar el feed.
+
+        Es distinto de `search`: `search` consulta lo que Radar ya sincronizó;
+        `discover` pregunta a YouTube/GitHub/HuggingFace/Bing en este momento.
+        No necesita configuración previa ni escribe en la base.
+        """
+        query = (query or "").strip()
+        if not query:
+            raise RadarError(
+                "Falta `query`: el tema que quieres buscar (p. ej. 'agentes de IA')."
+            )
+
+        selected = normalize_sources(sources)
+        page = min(max(1, limit or 8), 25)
+
+        params: dict[str, Any] = {
+            "q": query,
+            "limit": page,
+            "include_channels": "true" if include_channels else "false",
+        }
+        if selected:
+            params["sources"] = ",".join(selected)
+        if language:
+            params["language"] = language
+        if since_days:
+            params["since_days"] = max(1, min(365, since_days))
+
+        return await self.client.get_json("/api/discover", params=params)
+
+    async def track(
+        self,
+        source: str,
+        topics: list[str] | None = None,
+        append: bool = False,
+        days: int | None = None,
+        language: str | None = None,
+        sync: bool = True,
+    ) -> dict:
+        """Fija los temas que Radar sigue en una fuente (config agéntica).
+
+        Parte de la config actual y solo cambia los criterios de búsqueda: los
+        canales de YouTube, los topics de GitHub y los límites se conservan.
+        Con `sync=True` dispara la sincronización para que el feed se llene ya.
+        """
+        source = (source or "").strip().lower()
+        if source not in VALID_SOURCES:
+            raise RadarError(
+                f"source inválida: {source!r}. Usa una de: {', '.join(VALID_SOURCES)}"
+            )
+        if not self.settings.enable_tracking:
+            raise RadarError(
+                "Cambiar los temas está desactivado en este MCP. Arranca el "
+                "servidor con RADAR_ENABLE_TRACKING=1."
+            )
+
+        days = max(1, min(365, days)) if days else None
+        current = await self.client.get_json(f"/api/{source}/config")
+        payload = build_config_payload(
+            source,
+            current,
+            topics,
+            days=days,
+            language=language,
+            append=append,
+        )
+
+        if source == "youtube" and not payload.get("keywords") and not payload.get("channel_ids"):
+            raise RadarError(
+                "YouTube necesita al menos un tema o un canal. Añade temas o "
+                "configura canales antes de vaciar los keywords."
+            )
+
+        saved = await self.client.put_json(f"/api/{source}/config", payload)
+        effective = clean_topics(
+            payload.get("keywords") if source != "news" else split_query_terms(payload.get("q"))
+        )
+
+        result: dict = {
+            "source": source,
+            "topics": effective,
+            "config": saved,
+            "note": (
+                "Si los criterios cambiaron, el backend vació el feed de esta "
+                "fuente; la sincronización lo vuelve a llenar."
+            ),
+        }
+
+        if not sync:
+            result["next_step"] = "Llama a radar_sync para llenar el feed ahora."
+            return result
+
+        if not self.settings.enable_sync:
+            result["sync"] = {
+                "skipped": True,
+                "reason": (
+                    "RADAR_ENABLE_SYNC no está activo en el MCP. La "
+                    "configuración quedó guardada y el scheduler la usará en la "
+                    "próxima pasada."
+                ),
+            }
+            return result
+
+        try:
+            result["sync"] = await self.client.post_json(f"/api/{source}/sync")
+        except RadarError as exc:
+            # La config ya está guardada: un fallo de sync no debe hacer
+            # parecer que radar_track no hizo nada.
+            result["sync"] = {"error": str(exc), "status": exc.status}
+        return result
 
     async def search(
         self,
