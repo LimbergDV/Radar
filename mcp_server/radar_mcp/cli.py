@@ -5,6 +5,8 @@ Sirve para dos cosas:
 2. Explorar el contenido desde la terminal cuando no quieres abrir un IDE.
 
     python -m radar_mcp.cli stats
+    python -m radar_mcp.cli discover "agentes de IA" --sources youtube,github
+    python -m radar_mcp.cli track github --topics "agentes,llm" --sync
     python -m radar_mcp.cli search --source news --limit 5
     python -m radar_mcp.cli repo NousResearch/hermes-agent --full
     python -m radar_mcp.cli readme NousResearch/hermes-agent --query install
@@ -107,6 +109,48 @@ async def cmd_search(args) -> int:
     return 0
 
 
+async def cmd_discover(args) -> int:
+    payload = await _tools().discover(
+        query=args.query,
+        sources=args.sources.split(",") if args.sources else None,
+        limit=args.limit,
+        language=args.language,
+        since_days=args.since_days,
+        include_channels=not args.no_channels,
+    )
+    print(f"\nBuscador en vivo: {payload['query']}  ({payload['generated_at']})")
+    for source, block in payload["sources"].items():
+        print(f"\n[{source}] {block['count']} resultados")
+        if block["error"]:
+            print(f"  error: {block['error']}")
+        for item in block["items"]:
+            print(f"  - ({item['kind']}) {item['title'][:90]}")
+            print(f"    {item.get('url', '')[:100]}")
+    for note in payload["notes"]:
+        print(f"  aviso: {note}")
+    if args.json:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+    return 0
+
+
+async def cmd_track(args) -> int:
+    payload = await _tools().track(
+        source=args.source,
+        topics=[t.strip() for t in args.topics.split(",") if t.strip()],
+        append=args.append,
+        days=args.days,
+        language=args.language,
+        sync=not args.no_sync,
+    )
+    print(f"\n{payload['source']}: temas = {payload['topics']}")
+    print(f"  {payload.get('note', '')}")
+    if "sync" in payload:
+        print(f"  sync: {payload['sync']}")
+    if args.json:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+    return 0
+
+
 async def cmd_video(args) -> int:
     payload = await _tools().get_video(args.id, content="full" if args.full else "summary")
     print(f"\n{payload['video']['title']}")
@@ -192,6 +236,33 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("stats", help="Totales, frescura y keywords activas")
 
+    discover = sub.add_parser(
+        "discover", help="Buscador en vivo en YouTube, noticias, GitHub y papers"
+    )
+    discover.add_argument("query", help="Tema a buscar")
+    discover.add_argument(
+        "-s", "--sources",
+        help="Fuentes separadas por coma: youtube,news,github,papers (default: todas)",
+    )
+    discover.add_argument("-n", "--limit", type=int, default=8)
+    discover.add_argument("-l", "--language")
+    discover.add_argument("-d", "--since-days", type=int)
+    discover.add_argument(
+        "--no-channels", action="store_true", help="Solo videos de YouTube, sin canales"
+    )
+
+    track = sub.add_parser(
+        "track", help="Fija de forma agéntica los temas que Radar sigue"
+    )
+    track.add_argument("source", choices=["youtube", "news", "github", "papers"])
+    track.add_argument(
+        "-t", "--topics", required=True, help="Temas separados por coma"
+    )
+    track.add_argument("--append", action="store_true", help="Suma a los temas actuales")
+    track.add_argument("-d", "--days", type=int, help="Ventana de antigüedad en días")
+    track.add_argument("-l", "--language")
+    track.add_argument("--no-sync", action="store_true", help="No sincronizar al guardar")
+
     search = sub.add_parser("search", help="Busca en las cuatro fuentes")
     search.add_argument("-q", "--query", help="Subcadena del título")
     search.add_argument("-s", "--source", choices=["youtube", "news", "github", "papers"])
@@ -237,6 +308,8 @@ def build_parser() -> argparse.ArgumentParser:
 async def main_async(args) -> int:
     handlers = {
         "stats": cmd_stats,
+        "discover": cmd_discover,
+        "track": cmd_track,
         "search": cmd_search,
         "video": cmd_video,
         "article": cmd_article,
