@@ -446,6 +446,7 @@ class TestTrack:
 
         payload = seen["payload"]
         assert payload["q"] == "energía solar OR baterías"
+        assert payload["when"] == "3d"
         assert payload["days_window"] == 3
         assert payload["ceid"] == "US:en"
         assert payload["gl"] == "US"

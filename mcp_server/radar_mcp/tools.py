@@ -340,6 +340,10 @@ def build_config_payload(
     elif source == "news":
         payload["q"] = " OR ".join(clean)
         if days:
+            # `when` es lo que viaja en la consulta a Google/Bing; `days_window`
+            # solo recorta en el backend. Si no se actualizan los dos, el
+            # agente pide 7 dias y la fuente sigue devolviendo 1.
+            payload["when"] = f"{days}d"
             payload["days_window"] = days
         if language:
             payload.update(_NEWS_LOCALES.get(language.split("-")[0].lower(), {}))
