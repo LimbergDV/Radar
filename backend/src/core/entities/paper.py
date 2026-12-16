@@ -4,11 +4,6 @@ from datetime import datetime, timezone
 
 @dataclass
 class HuggingFacePaper:
-    """Paper del Daily Papers o de la búsqueda de Hugging Face.
-
-    El abstract y el AI summary son el "contenido rico" que se lee en la app y
-    que el MCP entrega por bloques. El PDF no se descarga: se enlaza.
-    """
 
     id: str
     title: str

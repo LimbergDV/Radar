@@ -1,8 +1,3 @@
-"""Cliente de la API REST de GitHub.
-
-Sin token el limite es 60 req/h (insuficiente: la busqueda + los READMEs se
-comen el cupo rapido), asi que `settings.github_token` sube el limite a 5000.
-"""
 
 import asyncio
 import base64
@@ -118,8 +113,6 @@ class GitHubFetcher:
         if not raw_repos:
             return []
 
-        # La query de GitHub usa OR entre keywords, asi que revalidamos los
-        # umbrales en local.
         matching = [repo for repo in raw_repos if uc.matches_filters(repo, config)]
         if len(matching) != len(raw_repos):
             logger.info(

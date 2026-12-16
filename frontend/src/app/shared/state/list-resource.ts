@@ -12,13 +12,6 @@ export interface ListResourceOptions {
   pageSize?: number;
 }
 
-/**
- * Estado de carga reutilizable para las páginas de listado.
- *
- * Evita repetir `loading`/`error`/`items` en el feed, en las tres vistas por
- * fuente y en el dashboard. Se declara con un `fetch` y se consume con
- * `load()`, `loadMore()` y `reload()`.
- */
 export function createListResource<T>(
   fetchPage: (offset: number, limit: number) => Observable<Page<T>>,
   options: ListResourceOptions = {},
@@ -35,8 +28,6 @@ export function createListResource<T>(
   let inFlight: Subscription | null = null;
 
   function run(nextOffset: number, append: boolean): void {
-    // Cancelamos la petición anterior: al cambiar de filtro rápidamente evita
-    // que llegue una respuesta vieja y pise la nueva.
     inFlight?.unsubscribe();
     loading.set(true);
     error.set(null);
@@ -50,8 +41,6 @@ export function createListResource<T>(
           hasMore.set(page.hasMore);
         }),
         catchError(() => {
-          // El interceptor de errores ya disparó el toast; aquí sólo dejamos el
-          // estado listo para que la vista explique qué pasó.
           error.set('No se pudieron cargar los datos.');
           return EMPTY;
         }),

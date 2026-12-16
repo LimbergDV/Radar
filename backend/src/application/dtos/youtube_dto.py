@@ -1,9 +1,3 @@
-"""Schemas de la API para videos de YouTube.
-
-Hasta ahora los routers devolvian los modelos ORM directamente: FastAPI los
-serializaba "como saliera" y el schema OpenAPI no describia nada util. Con estos
-DTOs el contrato es explicito y el frontend puede tipar contra el.
-"""
 
 from datetime import datetime
 
@@ -65,8 +59,6 @@ class TranscriptFallbackStatus(BaseModel):
     enabled: bool
     used_by_app: int
     app_budget: int
-    # None cuando en este proceso aún no se ha llamado al proveedor y por tanto
-    # no se conoce su contador real.
     remaining: int | None = None
     provider_limit: int | None = None
     month: str

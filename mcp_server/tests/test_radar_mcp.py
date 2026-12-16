@@ -1,13 +1,3 @@
-"""Tests del servidor MCP de Radar.
-
-Dos tipos:
-- `Test*` usan httpx.MockTransport: rapidísimos, sin red, deterministas.
-- Los marcados con `@pytest.mark.live` pegan a la API real; se saltan salvo
-  que se ejecuten con `RADAR_LIVE=1`. Son los que demuestran que el MVP
-  funciona contra la app desplegada.
-
-    RADAR_LIVE=1 pytest tests/ -q -m live
-"""
 
 import json
 import sys
@@ -36,11 +26,6 @@ pytestmark = pytest.mark.filterwarnings("ignore::DeprecationWarning")
 
 
 def make_tools(handler, **settings_kwargs) -> RadarTools:
-    """Construye las herramientas con un transporte HTTP simulado.
-
-    Hay que envolver el handler en httpx.MockTransport: si se pasa la función
-    suelta, httpx no sabe qué hacer con ella y revienta al abrir el cliente.
-    """
     settings = Settings(api_url="https://radar.test", **settings_kwargs)
     transport = httpx.MockTransport(handler)
     return RadarTools(client=RadarClient(settings, transport=transport), settings=settings)
@@ -692,11 +677,6 @@ class TestGetRepo:
 
 
 class TestGetReadme:
-    """README de un repo: ventana por rangos o búsqueda dentro del texto.
-
-    Gemela de `TestGetTranscript`: los READMEs tienen el mismo problema (texto
-    largo de terceros) y por eso el contrato es el mismo.
-    """
 
     TEXT = ("## Installation\n\nRun this to install the package.\n\n" * 40) + (
         "## Contributing\n\nRead CONTRIBUTING.md before opening a pull request."

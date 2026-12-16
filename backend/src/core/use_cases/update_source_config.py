@@ -1,8 +1,3 @@
-"""Validacion y normalizacion de la configuracion de cada fuente.
-
-Centraliza los limites (cuanto puede traer cada fuente, que valores son
-sensatos) para que los services y los routers no repitan validacion.
-"""
 
 from dataclasses import fields
 
@@ -13,19 +8,12 @@ MIN_RESULTS_FLOOR = 1
 
 VALID_WHEN_VALUES = {"1h", "1d", "7d", "1w", "1m", "1y", ""}
 
-# Ventana de antiguedad por defecto en YouTube. El scheduler corre cada hora,
-# asi que 2 dias cubren de sobra una pasada fallida sin traer contenido viejo.
 DEFAULT_DAYS_BACK = 2
 MAX_DAYS_WINDOW = 365
 
 
 class YouTubeConfigError(ValueError):
-    """La configuracion de YouTube no permite sincronizar nada.
-
-    Hereda de ValueError porque para el resto de la app "config invalida" ya
-    significa eso; el service la traduce a YouTubeSetupError (HTTP 409) para
-    que la UI muestre el mensaje accionable en vez de un fallo generico.
-    """
+    """La configuracion de YouTube no permite sincronizar nada."""
 
 
 def _clean_list(values: list[str] | None, *, limit: int = 30) -> list[str]:
@@ -71,13 +59,6 @@ def validate_youtube_config(config: YouTubeConfig) -> YouTubeConfig:
 
 
 def ensure_youtube_searchable(config: YouTubeConfig) -> None:
-    """Falla si la config no tiene ningun objetivo de busqueda.
-
-    Sin keywords ni canales, el pipeline no construye ni una sola peticion a la
-    API y devolvia un sync 'exitoso' con 0 videos. Desde Configuracion se puede
-    dejar la fuente vacia sin querer, y eso es un error de setup, no un feed
-    vacio: hay que decirlo.
-    """
     if config.keywords or config.channel_ids:
         return
 
@@ -107,11 +88,6 @@ def validate_google_news_config(config: GoogleNewsConfig) -> GoogleNewsConfig:
 
 
 def validate_paper_config(config: PaperConfig) -> PaperConfig:
-    """Normaliza keywords, límite y ventana del sync de papers.
-
-    Si se apagan las dos vías (daily y búsqueda) el sync no tendría de dónde
-    sacar nada; se deja el Daily encendido como red de seguridad.
-    """
     config.keywords = _clean_list(config.keywords, limit=10)
     config.max_results = _clamp(config.max_results, 50, 1, MAX_RESULTS_CEILING)
     config.days_back = _clamp(config.days_back, 7, 1, 365)
@@ -137,11 +113,6 @@ def validate_github_config(config: GitHubConfig) -> GitHubConfig:
 
 
 def needs_initial_sync(last_search_at, stale_after_minutes: int) -> bool:
-    """¿Hace falta sincronizar?
-
-    Replica el auto-sync del proyecto original: dispara si nunca se ha
-    sincronizado, o si la ultima sync fue hace mas de N minutos.
-    """
     if last_search_at is None:
         return True
 

@@ -1,12 +1,3 @@
-"""Tests de integracion contra PostgreSQL.
-
-Se saltan solos si `RUN_DB_TESTS` no esta en 1, para que `pytest` siga siendo
-util sin la base de datos levantada.
-
-    RUN_DB_TESTS=1 pytest tests/test_integration.py
-
-Cada test limpia lo que inserta, para no dejar basura en la base de datos.
-"""
 
 import os
 from datetime import datetime, timezone
@@ -49,8 +40,6 @@ async def test_config_is_created_on_first_access(session):
     assert config.languages
 
 async def test_update_config_preserves_last_search_at(session):
-    """Regresion: antes `update_config` ponia last_search_at=now() siempre,
-    asi que guardar la configuracion parecia una sincronizacion."""
     from src.infrastructure.database.repositories.google_news_pg_repo import (
         GoogleNewsRepository,
     )

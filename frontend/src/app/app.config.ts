@@ -21,8 +21,6 @@ export const appConfig: ApplicationConfig = {
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }),
     ),
     provideHttpClient(withInterceptors([apiErrorInterceptor])),
-    // Registro global de iconos: los componentes standalone sólo importan
-    // LucideAngularModule y usan `name="..."`.
     importProvidersFrom(LucideAngularModule.pick(RADAR_ICONS)),
   ],
 };

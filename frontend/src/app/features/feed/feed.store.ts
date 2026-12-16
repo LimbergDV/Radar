@@ -26,7 +26,7 @@ export class FeedStore {
     (offset, limit) =>
       this.api
         .getFeed({ ...this.toQuery(), limit, offset })
-        // El backend responde con { items, has_more }; el recurso pide { items, hasMore }.
+
         .pipe(map((response: FeedResponse) => ({
           items: response.items,
           hasMore: response.has_more,

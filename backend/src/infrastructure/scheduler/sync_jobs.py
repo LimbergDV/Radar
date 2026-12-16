@@ -1,10 +1,3 @@
-"""Sincronizacion periodica con APScheduler.
-
-Reemplaza el auto-sync "si la DB esta vacia y hace mas de 1h" del proyecto
-original por un intervalo configurable (`SYNC_INTERVAL_MINUTES`), mas una pasada
-diaria a una hora fija. Ademas dispara un sync en background en el arranque para
-que la app no salga vacia.
-"""
 
 import asyncio
 from collections.abc import Awaitable, Callable
@@ -132,11 +125,6 @@ def stop_scheduler() -> None:
 
 
 async def _needs_initial_sync() -> tuple[bool, str]:
-    """¿Alguna fuente esta vacia o su ultima sync es vieja?
-
-    Devuelve (necesita_sync, descripcion). Cualquier error de DB se traduce a
-    False: el bootstrap no debe impedir que la app arranque.
-    """
     from src.core.use_cases.update_source_config import needs_initial_sync
     from src.infrastructure.database.repositories.github_pg_repo import GitHubRepository
     from src.infrastructure.database.repositories.google_news_pg_repo import (
@@ -171,10 +159,6 @@ async def _needs_initial_sync() -> tuple[bool, str]:
 
 
 async def bootstrap_if_needed() -> None:
-    """Al arrancar, sincroniza en background si alguna fuente lo necesita.
-
-    No bloquea el arranque: /health responde de inmediato.
-    """
     try:
         needed, reason = await _needs_initial_sync()
     except Exception as exc:  # noqa: BLE001

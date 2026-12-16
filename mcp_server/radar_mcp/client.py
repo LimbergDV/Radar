@@ -1,11 +1,3 @@
-"""Cliente HTTP contra la API de Radar.
-
-Un solo lugar donde se habla con la API, para que:
-- la key nunca se imprima en un error,
-- los errores del backend (que vienen en `detail`) lleguen al agente con texto
-  legible en vez de una traza,
-- y sea trivial de mockear en los tests.
-"""
 
 from typing import Any
 
@@ -13,8 +5,6 @@ import httpx
 
 from .config import Settings, settings as default_settings
 
-# Errores que el backend ya sabe explicar. Si aparecen sin texto útil, el
-# agente no puede hacer nada con un "502".
 _HINTS = {
     401: "La API pide autenticación. Configura RADAR_API_KEY.",
     403: "Sin permisos para esta operación (scope insuficiente?).",
@@ -38,12 +28,6 @@ class RadarError(RuntimeError):
 
 
 class RadarClient:
-    """Cliente asíncrono y stateless (abre conexión por petición).
-
-    Se abre por petición a propósito: el servidor MCP se lanza, se usan unas
-    pocas llamadas y se muere. Reutilizar un pool exigiría gestionar su
-    cierre y no aporta nada a esta escala.
-    """
 
     def __init__(self, settings: Settings | None = None, transport: Any = None):
         self.settings = settings or default_settings
@@ -137,12 +121,6 @@ class RadarClient:
         )
 
     def _explain(self, response: httpx.Response) -> str:
-        """Mensaje que el agente pueda usar, no solo el status.
-
-        La pista por status se antepone SIEMPRE, incluso cuando hay `detail`:
-        con un 401, "Not authenticated" no dice que hay que poner RADAR_API_KEY,
-        y eso es justo lo que el agente necesita saber.
-        """
         head = f"{response.status_code} en {response.request.url.path}"
         hint = _HINTS.get(response.status_code)
         detail = _describe_detail(_extract_detail(response))

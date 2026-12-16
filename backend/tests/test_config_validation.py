@@ -1,9 +1,3 @@
-"""Tests de la validacion de configuracion.
-
-Cubre el bug donde `update_config` de Google News ponia `last_search_at = now()`
-incondicionalmente, haciendo que guardar la configuracion pareciera una
-sincronizacion (y retrasando el auto-sync).
-"""
 
 from datetime import datetime, timedelta, timezone
 
@@ -57,8 +51,6 @@ def test_ensure_youtube_searchable_accepts_channels_only():
     ensure_youtube_searchable(YouTubeConfig(keywords=[], channel_ids=["@midudev"]))
 
 def test_ensure_youtube_searchable_rejects_empty_config():
-    # Sin esto el pipeline no hacia ninguna peticion y devolvia un sync
-    # 'exitoso' con 0 videos, que en la UI parece un fallo de YouTube.
     with pytest.raises(YouTubeConfigError):
         ensure_youtube_searchable(YouTubeConfig(keywords=[], channel_ids=[]))
 
@@ -74,11 +66,6 @@ def test_validate_news_keeps_valid_when_value():
     assert validate_google_news_config(GoogleNewsConfig(when="7d")).when == "7d"
 
 def test_validate_news_keeps_empty_query_as_general_headlines():
-    """Si el usuario borra la consulta debe quedarse vacia (titulares generales).
-
-    Antes se reemplazaba en silencio por la consulta de IA, asi que vaciar el
-    campo parecia no tener efecto.
-    """
     config = validate_google_news_config(GoogleNewsConfig(q="   "))
     assert config.q == ""
 

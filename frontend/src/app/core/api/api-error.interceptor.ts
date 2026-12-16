@@ -10,10 +10,6 @@ import { catchError, throwError } from 'rxjs';
 
 import { ToastService } from '../notifications/toast.service';
 
-/**
- * Normaliza los errores del backend en mensajes que la UI pueda mostrar y
- * dispara un aviso global. El resto de la app nunca ve un HttpErrorResponse.
- */
 export const apiErrorInterceptor: HttpInterceptorFn = (
   request: HttpRequest<unknown>,
   next: HttpHandlerFn,

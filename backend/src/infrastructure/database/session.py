@@ -1,8 +1,3 @@
-"""Engine y session factory de SQLAlchemy async.
-
-`get_db` (la dependencia que entrega una sesion por request) vive en
-`src/presentation/dependencies.py`: es una pieza de FastAPI, no de infraestructura.
-"""
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 

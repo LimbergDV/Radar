@@ -1,9 +1,3 @@
-"""Tests del caso de uso de GitHub y del cliente de transcripciones.
-
-Regresion principal de la transcripcion: `youtube-transcript-api` 1.x elimino
-`YouTubeTranscriptApi.get_transcript`, y el `except Exception` de antes lo
-convertia silenciosamente en "Transcripcion no disponible" para todos los videos.
-"""
 
 from datetime import datetime, timezone
 

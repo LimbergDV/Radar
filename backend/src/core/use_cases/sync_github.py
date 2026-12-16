@@ -1,9 +1,3 @@
-"""Casos de uso de GitHub: construccion de la query, filtros y mapeo.
-
-De nuevo, modulo puro: recibe diccionarios de la API de GitHub y devuelve
-entidades. Los filtros ("de ese dia, con al menos N stars, licencia, topics...")
-viven aqui para poder testearlos sin pegarle a la red.
-"""
 
 from datetime import datetime, timedelta, timezone
 
@@ -46,12 +40,6 @@ def build_search_query(config: GitHubConfig, now: datetime | None = None) -> str
 
 
 def matches_filters(repo: dict, config: GitHubConfig) -> bool:
-    """Verifica los criterios que GitHub no aplica (o no aplica bien) en la query.
-
-    La busqueda de GitHub trata `stars:>=N` como OR cuando hay varios terms, asi
-    que revalidamos en local para no guardar repos que no cumplen los filtros
-    que el usuario configuro en la UI.
-    """
     if config.min_stars > 0 and int(repo.get("stargazers_count") or 0) < config.min_stars:
         return False
     if config.min_forks > 0 and int(repo.get("forks_count") or 0) < config.min_forks:

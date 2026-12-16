@@ -1,9 +1,3 @@
-"""Casos de uso de Google News: construccion de queries, mapeo y deduplicado.
-
-Todo lo de este modulo es *puro*: no toca red ni base de datos. Recibe datos
-crudos (entradas de feedparser) y devuelve entidades de dominio. Asi la logica
-de negocio se puede testear sin mocks de red.
-"""
 
 import hashlib
 import re
@@ -37,13 +31,6 @@ class RssQuery:
 
 
 def build_rss_queries(config: GoogleNewsConfig) -> list[RssQuery]:
-    """Arma las consultas RSS a partir de la configuracion.
-
-    Si el usuario configuro `hl`/`ceid` de un solo idioma se devuelve una unica
-    consulta. Si `ceid` trae varios pares separados por coma (p.ej.
-    "MX:es-419,US:en") se genera una consulta concurrente por cada par, que es lo
-    que hacia el proyecto original (feed dual ES/EN).
-    """
     query = config.q or ""
     if config.site:
         query += f" site:{config.site}"
@@ -125,13 +112,6 @@ def build_article(
     content: str | None = None,
     image_url: str | None = None,
 ) -> GoogleNewsArticle | None:
-    """Convierte una entrada de feedparser en entidad de dominio.
-
-    Devuelve None si la entrada no tiene link o titulo, porque no es
-    persistible. `resolved_url` es la URL real del medio (cuando se pudo
-    decodificar); si no, se conserva el link de Google News que funciona igual
-    en el navegador.
-    """
     link = entry.get("link")
     title = (entry.get("title") or "").strip()
     if not link or not title:
@@ -155,8 +135,6 @@ def build_article(
 
 
 def deduplicate(articles: list[GoogleNewsArticle]) -> list[GoogleNewsArticle]:
-    """Deduplica por id y, cuando el feed dual trae el mismo titular en dos
-    idiomas, tambien por titulo normalizado (quedandose con el primero)."""
     seen_ids: set[str] = set()
     seen_titles: set[str] = set()
     unique: list[GoogleNewsArticle] = []
@@ -180,15 +158,6 @@ def filter_by_window(
     days: int,
     now: datetime | None = None,
 ) -> list[GoogleNewsArticle]:
-    """Deja solo lo publicado dentro de la ventana de `days` dias.
-
-    Es el filtro "de ese dia" que pide el producto: descarta articles viejos que
-    Google News sigue sirviendo en el feed.
-
-    `now` es inyectable para que los tests no dependan del reloj: con
-    `datetime.now()` aqui dentro, cualquier test con fechas fijas deja de
-    funcionar solo al pasar el tiempo.
-    """
     if days <= 0:
         return articles
 
@@ -198,9 +167,4 @@ def filter_by_window(
 
 
 def should_fetch_content(article: GoogleNewsArticle) -> bool:
-    """Solo intentamos scraping si de verdad tenemos la URL del medio.
-
-    Los links de Google News son paginas splash que no contienen el articulo, asi
-    que gastar trafilatura en ellas solo produce el logo de Google.
-    """
     return bool(article.link) and "news.google.com" not in article.link

@@ -7,10 +7,6 @@ import { CompactNumberPipe, DurationPipe } from '../../pipes/format.pipes';
 import { TimeAgoPipe } from '../../pipes/time-ago.pipe';
 import { SourceBadgeComponent } from '../source-badge/source-badge.component';
 
-/**
- * Card del feed. Un solo componente para las tres fuentes: el backend ya
- * normalizó los campos, así que aquí sólo cambia qué métricas se muestran.
- */
 @Component({
   selector: 'app-feed-card',
   standalone: true,

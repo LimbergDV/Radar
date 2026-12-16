@@ -67,8 +67,6 @@ export class SettingsComponent {
   }
 
   private loadTranscriptStatus(): void {
-    // Si el endpoint falla, la sección simplemente no se pinta: es información
-    // de apoyo y no debe romper la página de configuración.
     this.api.getTranscriptStatus().subscribe({
       next: (status) => this.transcripts.set(status),
       error: () => this.transcripts.set(null),
@@ -97,7 +95,6 @@ export class SettingsComponent {
         this.backfilling.set(false);
       },
       error: () => {
-        // El interceptor ya notificó el error.
         this.backfilling.set(false);
       },
     });
@@ -138,11 +135,9 @@ export class SettingsComponent {
 
   protected saveYouTube(): void {
     void this.saveYouTubeConfig().catch(() => {
-      // El interceptor ya mostró el error; aquí sólo evitamos el unhandled.
     });
   }
 
-  /** Guarda y resuelve cuando el backend confirmó. Lo usa "Guardar y sincronizar". */
   protected async saveYouTubeConfig(): Promise<void> {
     const current = this.youtube();
     if (!current) {
@@ -169,11 +164,9 @@ export class SettingsComponent {
 
   protected saveNews(): void {
     void this.saveNewsConfig().catch(() => {
-      // El interceptor ya mostró el error; aquí sólo evitamos el unhandled.
     });
   }
 
-  /** Guarda y resuelve cuando el backend confirmó. Lo usa "Guardar y sincronizar". */
   protected async saveNewsConfig(): Promise<void> {
     const current = this.news();
     if (!current) {
@@ -195,11 +188,9 @@ export class SettingsComponent {
 
   protected saveGitHub(): void {
     void this.saveGitHubConfig().catch(() => {
-      // El interceptor ya mostró el error; aquí sólo evitamos el unhandled.
     });
   }
 
-  /** Guarda y resuelve cuando el backend confirmó. Lo usa "Guardar y sincronizar". */
   protected async saveGitHubConfig(): Promise<void> {
     const current = this.github();
     if (!current) {
@@ -228,11 +219,9 @@ export class SettingsComponent {
 
   protected savePapers(): void {
     void this.savePapersConfig().catch(() => {
-      // El interceptor ya mostró el error; aquí sólo evitamos el unhandled.
     });
   }
 
-  /** Guarda y resuelve cuando el backend confirmó. Lo usa "Guardar y sincronizar". */
   protected async savePapersConfig(): Promise<void> {
     const current = this.papers();
     if (!current) {
@@ -259,8 +248,6 @@ export class SettingsComponent {
     this.loadAll();
   }
 
-  /** Actualizadores de un campo. Los templates no pueden hacer spread de objeto,
-   *  así que cada cambio pasa por aquí. */
   protected setYouTube(patch: Partial<YouTubeConfig>): void {
     this.youtube.update((config) => (config ? { ...config, ...patch } : config));
   }

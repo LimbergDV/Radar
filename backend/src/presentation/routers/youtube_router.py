@@ -50,8 +50,6 @@ async def sync_youtube_videos(db: AsyncSession = Depends(get_db)):
     try:
         return await YouTubeService(db).sync_videos()
     except YouTubeSetupError as exc:
-        # 409: el servidor esta bien; lo que falta es configurar keywords o
-        # canales. Un 502 aqui lo capturaba nginx y ocultaba el mensaje.
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except YouTubeServiceError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
@@ -73,11 +71,6 @@ async def backfill_transcripts(
     ),
     db: AsyncSession = Depends(get_db),
 ):
-    """Rellena transcripciones de videos antiguos, del más nuevo al más viejo.
-
-    Es manual a propósito: cada video que la vía gratuita no resuelve consume
-    cuota del plan de RapidAPI (~100 peticiones al mes).
-    """
     return await YouTubeService(db).backfill_transcripts(limit)
 
 
@@ -96,9 +89,6 @@ async def update_youtube_config(
     service = YouTubeService(db)
     current = await service.get_config()
 
-    # Los criterios de busqueda definen QUE hay en el feed. Si cambian, lo
-    # guardado ya no responde a lo que pide el usuario: se vacia para que no se
-    # mezcle con los resultados nuevos.
     search_changed = (
         _normalize(current.keywords) != _normalize(payload.keywords)
         or _normalize(current.channel_ids) != _normalize(payload.channel_ids)

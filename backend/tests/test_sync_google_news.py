@@ -1,8 +1,3 @@
-"""Tests del caso de uso de Google News.
-
-Regresion principal: el id derivado del link debe caber siempre en VARCHAR(64),
-porque el GUID original del RSS llega a ~800 caracteres y reventaba el INSERT.
-"""
 
 from datetime import datetime, timezone
 

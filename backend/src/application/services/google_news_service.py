@@ -55,14 +55,6 @@ class GoogleNewsService:
         }
 
     async def _discover(self, config) -> tuple[list[GoogleNewsArticle], str]:
-        """Bing News primero; Google News como red de seguridad.
-
-        Bing es el primario porque sus enlaces apuntan al medio y por tanto el
-        articulo se puede leer. Si Bing no devuelve nada (cambio de API, cuota,
-        bloqueos), se cae a Google News: entrega menos valor —el texto ya no se
-        puede recuperar— pero titles y medios sirven para que el feed no quede
-        vacio del dia.
-        """
         try:
             articles = await BingNewsFetcher().sync_pipeline(config)
             if articles:
@@ -97,12 +89,6 @@ class GoogleNewsService:
         return await self.repo.update_config(config)
 
     async def clear_articles(self) -> int:
-        """Vacia el feed de noticias.
-
-        Se llama cuando cambia la consulta (q/site/intitle/ceid/when): lo
-        guardado responde a una busqueda que ya no es la del usuario y dejarlo
-        mezclado con lo nuevo es peor que un feed vacio hasta la proxima sync.
-        """
         removed = await self.repo.delete_all_articles()
         logger.info("Noticias: feed vaciado (%d articulos) por cambio de consulta", removed)
         return removed

@@ -1,14 +1,3 @@
-"""Tests de la configuracion (settings).
-
-Regresion que cubren: al desplegar, Railway entrega la base de datos como
-`postgres://user:pass@host:5432/db`. Ese esquema no es un dialecto de
-SQLAlchemy y el arranque reventaba con NoSuchModuleError; igual pasaba con el
-`postgresql://` clasico, que intenta cargar psycopg (driver sincrono, no
-instalado). Aqui se normaliza a `postgresql+asyncpg://`.
-
-Tambien cubren CORS_ORIGINS, que en Railway se escribe como texto plano y
-pydantic-settings solo probaria a parsearlo como JSON.
-"""
 
 import pytest
 from pydantic import ValidationError
@@ -52,10 +41,6 @@ def test_database_url_strips_surrounding_whitespace():
     )
 
 def test_missing_database_url_explains_how_to_fix_it():
-    """En Railway esto es el error mas comun: la variable no existe en el servicio.
-
-    Un "Field required" a secas no dice ni donde ni como arreglarlo.
-    """
     with pytest.raises(ValidationError) as excinfo:
         Settings(database_url="")
 

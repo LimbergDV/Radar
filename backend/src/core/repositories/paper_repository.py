@@ -1,9 +1,3 @@
-"""Contrato de persistencia para papers de Hugging Face.
-
-Vive en `core` porque el servicio depende de esta abstracción, no de
-SQLAlchemy. La implementación concreta está en
-`infrastructure/database/repositories/paper_pg_repo.py`.
-"""
 
 from abc import ABC, abstractmethod
 from datetime import datetime
@@ -40,11 +34,7 @@ class PaperRepository(ABC):
 
     @abstractmethod
     async def delete_papers_not_in(self, paper_ids: list[str]) -> int:
-        """Borra los papers que la busqueda actual ya no devuelve.
-
-        El feed refleja las keywords/ventana activas, no un historico. Devuelve
-        cuantos se borraron.
-        """
+        """Borra los papers que la busqueda actual ya no devuelve."""
 
     @abstractmethod
     async def count_papers(self, since: datetime | None = None) -> int:

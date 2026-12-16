@@ -1,9 +1,5 @@
 import { Routes } from '@angular/router';
 
-/**
- * Shell con sidebar y las páginas dentro. Cada feature va lazy: el bundle inicial
- * sólo trae el shell, y cada vista se descarga al navegar a ella.
- */
 export const routes: Routes = [
   {
     path: '',

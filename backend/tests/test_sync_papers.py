@@ -1,8 +1,3 @@
-"""Tests del caso de uso de papers de Hugging Face.
-
-Todo aquí es puro: mapeo de la API, deduplicación, frescura y ranking. No se
-toca la red ni PostgreSQL, así que corre siempre.
-"""
 
 from datetime import datetime, timedelta, timezone
 
@@ -193,6 +188,4 @@ class TestConfig:
         assert config.max_results == 100
         assert config.days_back == 1
         assert config.include_daily is True
-        # Sin keywords no se inventan unas por defecto: el feed muestra el
-        # Daily completo, que es lo que pide "sin filtro".
         assert config.keywords == []

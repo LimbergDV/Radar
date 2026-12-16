@@ -1,8 +1,3 @@
-"""Casos de uso de YouTube: duracion, filtro de idioma/Shorts y construccion del video.
-
-La parte que antes vivia dentro de `youtube_api.py` y no era testeable. Aqui la
-logica de negocio queda en `core`, y el fetcher solo se ocupa de la red.
-"""
 
 import re
 from datetime import datetime, timezone
@@ -10,8 +5,6 @@ from datetime import datetime, timezone
 from src.core.entities.config import YouTubeConfig
 from src.core.entities.youtube import YouTubeVideo
 
-# Alfabetos no latinos: si el titulo los tiene y no hay idioma de audio,
-# casi seguro no es español/ingles.
 FOREIGN_CHARS_REGEX = re.compile(
     r'[\u0900-\u097F\u0E00-\u0E7F\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF'
     r'\uAC00-\uD7AF\u0400-\u04FF\u0600-\u06FF]'
@@ -22,12 +15,7 @@ _DURATION_REGEX = re.compile(r'PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?')
 
 
 class YouTubeApiError(Exception):
-    """La API de YouTube rechazo TODAS las peticiones de una tanda.
-
-    Se distingue de un feed simplemente vacio: si no hubo ni una respuesta
-    utilizable, la causa es cuota agotada, API key invalida o red caída, y hay
-    que reportarla en vez de devolver 0 items con un 'exito'.
-    """
+    """La API de YouTube rechazo TODAS las peticiones de una tanda."""
 
 
 def parse_duration(iso_duration: str) -> int:
@@ -52,16 +40,6 @@ def is_short(duration_seconds: int, minimum: int = MIN_DURATION_SECONDS) -> bool
 
 
 def pick_transcript_language(preferred: str | None, languages: list[str]) -> str | None:
-    """Idioma con el que pedir la transcripción al fallback de pago.
-
-    Sin `lang`, el proveedor devuelve la primera pista que encuentra: un video
-    en español acabó llegando en árabe. Se prioriza el idioma que declara el
-    video para que la transcripción coincida con el audio, pero solo si está
-    entre los configurados; si no, el primero de la configuración.
-
-    `None` significa "no mandes `lang`": sin idiomas configurados no hay nada
-    mejor que preguntar.
-    """
     allowed = [normalize_language(lang) for lang in (languages or []) if lang and lang.strip()]
     declared = normalize_language(preferred or "")
 
@@ -71,12 +49,6 @@ def pick_transcript_language(preferred: str | None, languages: list[str]) -> str
 
 
 def matches_language(snippet: dict, languages: list[str]) -> bool:
-    """El video debe estar en alguno de los idiomas configurados.
-
-    Si YouTube declara el idioma de audio nos fiamos de el; si no, usamos el
-    titulo como heuristica. Si el snippet no trae nada, lo dejamos pasar: es
-    preferible un video valido sin confirmar a perder contenido.
-    """
     if not languages:
         return True
 
@@ -160,11 +132,6 @@ def select_with_limits(
     items: list[dict],
     config: YouTubeConfig,
 ) -> list[dict]:
-    """Aplica el limite de resultados con la semantica del proyecto original.
-
-    - Sin `channel_ids`: `max_results` es el tope global.
-    - Con `channel_ids`: `max_results` es el tope *por canal*.
-    """
     is_global = not config.channel_ids
     per_channel: dict[str, int] = {}
     total = 0

@@ -1,9 +1,3 @@
-"""Contrato de persistencia para videos de YouTube.
-
-Vive en `core` porque la logica de negocio depende de esta abstraccion, no de
-SQLAlchemy. La implementacion concreta esta en
-`infrastructure/database/repositories/youtube_pg_repo.py`.
-"""
 
 from abc import ABC, abstractmethod
 from datetime import datetime
@@ -21,20 +15,11 @@ class YouTubeRepository(ABC):
 
     @abstractmethod
     async def get_transcripts(self, video_ids: list[str]) -> dict[str, str]:
-        """Transcripciones ya guardadas (`id -> texto`) para no volver a pedirlas.
-
-        Sin esto cada sync vuelve a llamar a YouTube/RapidAPI para los mismos
-        videos y agota la cuota de transcripciones en pocas pasadas.
-        """
+        """Transcripciones ya guardadas (`id -> texto`) para no volver a pedirlas."""
 
     @abstractmethod
     async def delete_videos_not_in(self, video_ids: list[str]) -> int:
-        """Borra los videos que la busqueda actual ya no devuelve.
-
-        El feed de YouTube representa lo que piden las keywords activas, no un
-        historico: al cambiarlas, el contenido viejo tiene que desaparecer.
-        Devuelve cuantos se borraron.
-        """
+        """Borra los videos que la busqueda actual ya no devuelve."""
 
     @abstractmethod
     async def delete_all_videos(self) -> int:
@@ -59,11 +44,7 @@ class YouTubeRepository(ABC):
 
     @abstractmethod
     async def list_videos_missing_transcript(self, limit: int = 20) -> list[YouTubeVideo]:
-        """Videos sin transcripción real, del más nuevo al más antiguo.
-
-        El orden importa: la cuota de RapidAPI es escasa, así que se rellena
-        primero lo que el usuario ve en el feed.
-        """
+        """Videos sin transcripción real, del más nuevo al más antiguo."""
 
     @abstractmethod
     async def count_missing_transcripts(self) -> int:

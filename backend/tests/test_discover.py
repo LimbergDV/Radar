@@ -1,9 +1,3 @@
-"""Tests del buscador en vivo (MCP `radar_discover`).
-
-La red no se toca: se sustituye `live_search.search_source` y así se prueba lo
-que importa — el reparto por fuente, los fallos parciales, la caché y el
-contrato de respuesta.
-"""
 
 from datetime import datetime, timezone
 

@@ -33,8 +33,6 @@ export class YoutubeDetailComponent {
     if (!video) {
       return null;
     }
-    // El id viene de la ruta y el host es fijo, así que no hay superficie de
-    // inyección; Angular exige SafeResourceUrl para usarlo como [src].
     return this.sanitizer.bypassSecurityTrustResourceUrl(
       `https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.id)}`,
     );
@@ -59,11 +57,6 @@ export class YoutubeDetailComponent {
     return Math.max(1, Math.round(this.wordCount(text) / 200));
   }
 
-  /**
-   * La transcripción llega como un único bloque sin saltos de línea: YouTube la
-   * entrega así. Partirla en párrafos es lo que la hace legible; sin esto son
-   * miles de caracteres en un solo muro de texto.
-   */
   protected readonly transcriptParagraphs = computed<string[]>(() => {
     const text = this.resource.data()?.transcript ?? '';
     return this.hasTranscript(text) ? splitIntoParagraphs(text) : [];
@@ -73,12 +66,6 @@ export class YoutubeDetailComponent {
 /** Longitud objetivo de cada párrafo, en caracteres. */
 const PARAGRAPH_TARGET = 700;
 
-/**
- * Divide un texto plano en párrafos, cortando por frases.
- *
- * Si el texto no trae puntuación (pasa con subtítulos automáticos), cortar por
- * frases daría un único párrafo enorme: en ese caso se agrupa por palabras.
- */
 export function splitIntoParagraphs(text: string, target = PARAGRAPH_TARGET): string[] {
   const clean = text.replace(/\s+/g, ' ').trim();
   if (!clean) {

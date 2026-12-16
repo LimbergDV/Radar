@@ -1,9 +1,3 @@
-"""Modelos SQLAlchemy (capa de infraestructura).
-
-Los longitudes de columna se eligieron a partir de medidas reales del RSS de
-Google News: su `guid` opaco llega a ~800 caracteres, asi que `id` es un hash y
-los links son `Text` (el link opaco + query string no entra en VARCHAR(512)).
-"""
 
 from datetime import datetime, timezone
 
@@ -124,11 +118,6 @@ class GitHubRepoModel(Base):
 
 
 class PaperModel(Base):
-    """Paper de Hugging Face con su abstract, AI summary y enlaces.
-
-    Se guarda el texto pero no el PDF: la app lee el abstract y el resumen, y
-    enlaza a arXiv para el documento completo.
-    """
 
     __tablename__ = "papers"
 
