@@ -1,8 +1,3 @@
-/** Papers de Hugging Face (`/api/papers`).
- *
- *  El backend guarda el abstract y el AI summary de HF; el PDF sólo se enlaza.
- *  `id` es el id de arXiv (p. ej. `2610.36082`). */
-
 export interface PaperSummary {
   id: string;
   title: string;

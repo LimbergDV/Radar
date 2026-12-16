@@ -1,8 +1,3 @@
-"""Servicio del feed unificado: junta las tres fuentes en un solo formato.
-
-El frontend (Fase 3) consume esto para pintar un feed homogeneo con tabs, en
-lugar de hitear tres endpoints distintos y normalizar en el cliente.
-"""
 
 from datetime import datetime, timezone
 
@@ -24,8 +19,6 @@ logger = get_logger(__name__)
 
 VALID_SOURCES = ("youtube", "news", "github", "papers")
 
-# Texto de relleno que el pipeline guarda cuando no pudo obtener la
-# transcripción. No es contenido y no debe llegar al feed como si lo fuera.
 NO_TRANSCRIPT = "Transcripción no disponible"
 
 
@@ -90,8 +83,6 @@ class FeedService:
                 title=video.title,
                 url=video.url,
                 published_at=video.published_at,
-                # El placeholder no es contenido: usarlo como extracto pintaba
-                # "Transcripción no disponible" como si fuera el resumen.
                 description=video.transcript[:280] if _has_transcript(video.transcript) else "",
                 image_url=video.thumbnail_url or None,
                 author=video.channel,

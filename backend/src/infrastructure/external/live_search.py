@@ -1,14 +1,3 @@
-"""Buscador en vivo contra las APIs publicas de cada fuente.
-
-A diferencia del sync programado, esto **no escribe en la base**: es la
-herramienta "buscador" que un agente usa para explorar un tema ahora mismo.
-Por eso tampoco aplica las keywords de la configuracion activa: manda la
-consulta que llega por parametro.
-
-Cada fuente devuelve el mismo sobre minimo (source, kind, id, title, url,
-published_at, author, description, image_url, metrics) para que el agente no
-tenga que ramificar por fuente para pintar una lista.
-"""
 
 import asyncio
 import html
@@ -34,9 +23,6 @@ YOUTUBE_API = "https://youtube.googleapis.com/youtube/v3"
 GITHUB_API = "https://api.github.com"
 HUGGINGFACE_API = "https://huggingface.co/api/papers/search"
 
-# search.list de YouTube cuesta 100 unidades por llamada; videos.list y
-# channels.list cuestan 1 cada una. Se declara en la respuesta para que el
-# agente sepa cuanto esta gastando de la cuota diaria (10.000 por defecto).
 YOUTUBE_QUOTA_UNITS = 102
 
 _TAG_RE = re.compile(r"<[^>]+>")
@@ -214,12 +200,6 @@ async def search_youtube(
     since_days: int | None = None,
     include_channels: bool = True,
 ) -> list[dict]:
-    """Videos, shorts y canales para un tema.
-
-    Una sola llamada a search.list con `type=video,channel` (100 unidades) mas
-    los enriquecimientos (1 unidad cada uno): asi el buscador no gasta la cuota
-    como el sync, que hace una peticion por keyword e idioma.
-    """
     if not settings.youtube_api_key:
         raise LiveSearchError(
             "YOUTUBE_API_KEY no esta configurada en el backend, asi que no se "
@@ -289,8 +269,6 @@ async def search_youtube(
                 continue
             seconds = parse_iso_duration(content.get("duration"))
             live = full.get("liveBroadcastContent") == "live"
-            # No hay bandera oficial de "short" en la API: la duracion es la
-            # unica senal fiable sin descargar el video.
             video_kind = "live" if live else ("short" if 0 < seconds <= 180 else "video")
             videos.append(
                 _item(
@@ -455,11 +433,6 @@ async def search_papers(
     limit: int = 8,
     since_days: int | None = None,
 ) -> list[dict]:
-    """Papers de Hugging Face por relevancia.
-
-    Ojo: `/api/papers/search` ordena por relevancia, no por fecha, y suele
-    devolver papers antiguos. `since_days` se aplica en cliente.
-    """
     try:
         async with httpx.AsyncClient(
             timeout=REQUEST_TIMEOUT,

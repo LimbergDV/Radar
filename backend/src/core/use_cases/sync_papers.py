@@ -1,9 +1,3 @@
-"""Caso de uso de Hugging Face Papers: mapeo, deduplicación y frescura.
-
-Módulo puro: recibe los diccionarios que devuelve la API de Hugging Face y
-devuelve entidades. Todo lo que se puede testear sin red vive aquí (fechas,
-autores, enlaces, filtros y orden), igual que en el resto de fuentes.
-"""
 
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -101,12 +95,6 @@ def build_paper(
     source: str = "daily",
     synced_at: datetime | None = None,
 ) -> HuggingFacePaper:
-    """Mapea una entrada de `/api/daily_papers` o `/api/papers/search`.
-
-    Ambas envuelven los datos en `{"paper": {...}}`, pero el thumbnail y los
-    comentarios viven fuera. Se acepta también el objeto plano para que el
-    mapeo no dependa de esa envoltura.
-    """
     paper = entry.get("paper") if isinstance(entry.get("paper"), dict) else entry
     paper_id = str(paper.get("id") or "").strip()
     if not paper_id:
@@ -144,12 +132,6 @@ def build_paper(
 
 
 def _merge(existing: HuggingFacePaper, incoming: HuggingFacePaper) -> HuggingFacePaper:
-    """Fusiona el mismo paper visto en daily y en búsqueda.
-
-    Ninguna de las dos vistas trae todo: la búsqueda a veces omite el
-    thumbnail y el daily a veces omite modelos enlazados. Se queda el valor más
-    rico en cada campo en vez de descartar uno de los dos.
-    """
     existing.abstract = max((existing.abstract, incoming.abstract), key=len)
     existing.ai_summary = max((existing.ai_summary, incoming.ai_summary), key=len)
     existing.thumbnail_url = existing.thumbnail_url or incoming.thumbnail_url
@@ -228,12 +210,6 @@ def build_search_terms(config: PaperConfig) -> list[str]:
 
 
 def matches_keywords(paper: HuggingFacePaper, keywords: list[str]) -> bool:
-    """¿El paper trata de alguna de las keywords configuradas?
-
-    El `daily_papers` de Hugging Face es un feed curado que siempre habla de
-    IA. Sin este filtro, cambiar las keywords del usuario no tenía ningún
-    efecto en el feed: el Daily acaparaba todas las posiciones.
-    """
     terms = [k.strip().lower() for k in (keywords or []) if k and k.strip()]
     if not terms:
         return True

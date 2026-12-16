@@ -2,16 +2,6 @@ import { DestroyRef, effect, inject, signal, type InputSignal } from '@angular/c
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, type Observable, catchError, finalize, tap } from 'rxjs';
 
-/**
- * Estado de un recurso que depende de un parámetro de ruta (`:id`).
- *
- * Reemplaza el `effect()` + `subscribe()` a mano de cada detalle, y cubre los
- * dos detalles que siempre se olvidan:
- *
- * - no repetir la llamada cuando el efecto corre sin cambio real;
- * - propagar `loading` con `finalize`, para que un error no deje el spinner
- *   clavado.
- */
 export function useRouteResource<T, I extends string | number = string>(
   id: InputSignal<I>,
   fetchOne: (id: I) => Observable<T>,

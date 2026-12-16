@@ -64,8 +64,6 @@ async def update_github_config(
     service = GitHubService(db)
     current = await service.get_config()
 
-    # Keywords, topics, lenguajes y umbrales definen QUE repos entran. Si
-    # cambian, lo guardado ya no responde a los filtros del usuario.
     search_changed = _search_signature(current) != _search_signature(payload)
 
     current.keywords = payload.keywords

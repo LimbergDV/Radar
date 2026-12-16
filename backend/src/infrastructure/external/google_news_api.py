@@ -1,10 +1,3 @@
-"""Pipeline de Google News.
-
-Se arman las consultas RSS (feed dual ES/EN si el `ceid` trae varios pares de
-region/idioma), se descargan en paralelo y se deduplican. El cuerpo con
-trafilatura se extrae solo de los articulos cuya URL real se pudo resolver: los
-links de Google son paginas splash y rasparlas devuelve el logo de Google.
-"""
 
 import asyncio
 from datetime import datetime, timezone
@@ -61,11 +54,6 @@ class GoogleNewsFetcher:
         article: GoogleNewsArticle,
         client: httpx.AsyncClient,
     ) -> GoogleNewsArticle:
-        """Intenta obtener la URL real y el cuerpo del articulo.
-
-        Nunca lanza: si algo falla devuelve el articulo tal cual, porque un
-        enrichment fallido no debe impedir guardar la noticia.
-        """
         async with self._semaphore:
             resolved_url = None
             try:
@@ -130,8 +118,6 @@ class GoogleNewsFetcher:
             config.days_window,
         )
 
-        # Solo se raspa lo que tiene URL real: las paginas splash de Google
-        # no contienen el articulo.
         candidates = [a for a in articles if uc.should_fetch_content(a)]
         if candidates:
             logger.info("Intentando resolver URL de %d articulos", len(candidates))

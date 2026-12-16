@@ -35,11 +35,7 @@ class GitHubRepository(ABC):
 
     @abstractmethod
     async def delete_repos_not_in(self, repo_ids: list[int]) -> int:
-        """Borra los repos que la busqueda actual ya no devuelve.
-
-        El feed refleja los filtros activos, no un historico. Devuelve cuantos
-        se borraron.
-        """
+        """Borra los repos que la busqueda actual ya no devuelve."""
 
     @abstractmethod
     async def count_repos(

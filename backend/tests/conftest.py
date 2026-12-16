@@ -1,13 +1,3 @@
-"""Fixtures compartidas.
-
-Los tests de este proyecto son de dos tipos:
-
-- **Unitarios**: logica pura de `core/use_cases` y mapeos. No tocan red ni DB,
-  asi que corren siempre y son los que atrapan las regresiones.
-- **De integracion**: requieren PostgreSQL. Se saltan solos si no hay DB
-  configurada (`RUN_DB_TESTS=1` los activa explicitamente), para que
-  `pytest` siga siendo util sin levantar la base de datos.
-"""
 
 import os
 from pathlib import Path
@@ -16,12 +6,8 @@ import pytest
 
 from src.core.logging_config import setup_logging
 
-# iCloud deja copias tipo "test_x 2.py" en el arbol. No son tests del proyecto:
-# sin esto se recolectan y fallan contra el codigo nuevo.
 collect_ignore_glob = ["* 2.py"]
 
-# Antes de importar `settings`. El relleno solo se pone si no hay .env: las
-# variables de entorno tienen prioridad sobre el archivo y lo pisarían.
 if "DATABASE_URL" not in os.environ and not Path(".env").exists():
     os.environ["DATABASE_URL"] = "postgresql+asyncpg://user:pass@localhost:5432/test_db"
 

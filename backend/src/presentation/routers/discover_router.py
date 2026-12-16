@@ -44,11 +44,6 @@ async def discover(
         True, description="En YouTube, incluir también canales además de videos."
     ),
 ):
-    """Busca un tema AHORA contra las APIs externas.
-
-    No escribe en la base ni respeta las keywords configuradas: devuelve lo que
-    cada fuente tenga en este momento. Es el "buscador" que consume el MCP.
-    """
     try:
         selected = parse_sources(sources)
     except ValueError as exc:

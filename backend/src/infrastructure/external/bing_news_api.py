@@ -1,14 +1,3 @@
-"""Discovery de noticias vía Bing News RSS + extracción del cuerpo.
-
-Por qué Bing y no Google News: el enlace de Google es un token opaco y desde
-2026 su RPC de resolución devuelve `null`, así que nunca se podía traer el
-texto del artículo. Bing mete la URL real en el `url=` de un wrapper
-`apiclick.aspx`, que se desempaqueta sin nada más; con eso el scraping con
-trafilatura vuelve a funcionar y las noticias se leen en la UI.
-
-El resto del pipeline (deduplicar, ventana de antigüedad, trafilatura) es el
-mismo que ya usaba Google News: vive en `core` y no se toca.
-"""
 
 import asyncio
 from datetime import datetime, timezone
@@ -47,10 +36,6 @@ class BingNewsFetcher:
         params = {"q": query.query, "format": "RSS", "setmkt": query.setmkt}
         if query.setlang:
             params["setlang"] = query.setlang
-        # Sin esto Bing devuelve su propio orden (no por fecha) y una mezcla de
-        # artículos de meses atrás: medido, sin este parametro el RSS traia 5
-        # items y ninguno de las ultimas 24h. Con el, trae ~11 y todos
-        # recientes. El recorte exacto lo hace despues `filter_by_window`.
         params["qft"] = 'sortbydate="1"'
 
         try:
@@ -79,12 +64,6 @@ class BingNewsFetcher:
     async def search_live(
         self, query: str, *, limit: int = 10, language: str = "es"
     ) -> list[dict]:
-        """Busqueda puntual en el RSS, sin extraer el cuerpo del articulo.
-
-        La usa el buscador en vivo del MCP: devuelve titulo, enlace real y
-        fecha; descargar cada medio solo para una exploracion seria demasiado
-        lento (una peticion por articulo).
-        """
         lang = (language or "es").split("-")[0].lower()
         market = f"{lang}-{'US' if lang == 'en' else 'MX'}"
         built = bing_uc.BingQuery(
@@ -159,8 +138,6 @@ class BingNewsFetcher:
             len(entries_with_lang), len(articles), config.days_window,
         )
 
-        # Todos los enlaces de Bing ya son del medio, asi que aqui no hay que
-        # resolver nada: solo extraer el texto.
         enriched = await asyncio.gather(*(self._enrich(a) for a in articles))
 
         with_content = sum(1 for a in enriched if a.content_fetched)
@@ -169,11 +146,6 @@ class BingNewsFetcher:
 
 
 def _normalize_entry(entry: dict) -> dict | None:
-    """Desenvuelve el apiclick y deja el link apuntando al medio.
-
-    También rellena `source` a partir del dominio: el RSS de Bing no lo da y
-    `build_article` lo usa para mostrar el medio.
-    """
     link = bing_uc.decode_publisher_url(entry.get("link") or "")
     if not link:
         return None

@@ -1,10 +1,3 @@
-"""Tests del discovery de noticias vía Bing News RSS.
-
-Regresión que cubre: el enlace de Bing es un wrapper `apiclick.aspx` con la URL
-del medio escondida en `url=`. Si no se desempaqueta, trafilatura no tiene qué
-descargar y el articulo se guarda sin cuerpo (que era exactamente el sintoma
-que reportaba la UI).
-"""
 
 from src.core.entities.config import GoogleNewsConfig
 from src.core.use_cases import sync_bing_news as uc

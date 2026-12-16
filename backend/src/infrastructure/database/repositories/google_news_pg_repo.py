@@ -183,8 +183,6 @@ class GoogleNewsRepository(GoogleNewsRepositoryBase):
         model.intitle = config.intitle
         model.max_results = config.max_results
         model.days_window = config.days_window
-        # No pisamos last_search_at: antes se hacia con now() y guardar la
-        # configuracion parecia una sincronizacion (retrasaba el auto-sync).
         model.last_search_at = config.last_search_at
         model.updated_at = datetime.now(timezone.utc)
 

@@ -19,12 +19,6 @@ async def get_unified_feed(
     q: str | None = Query(None, description="Busqueda por texto en el titulo"),
     db: AsyncSession = Depends(get_db),
 ):
-    """Feed homogeneo con items de las tres fuentes, del mas nuevo al mas viejo.
-
-    Cada item trae `source` ('youtube' | 'news' | 'github') y un `stats` con las
-    metricas propias de esa fuente, para que el frontend pueda pintar la card
-    correcta sin saber de donde viene el dato.
-    """
     try:
         return await FeedService(db).get_feed(limit, offset, source, language, q)
     except ValueError as exc:

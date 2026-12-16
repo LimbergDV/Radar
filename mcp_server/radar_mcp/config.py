@@ -1,9 +1,3 @@
-"""Configuración del servidor MCP, leída del entorno.
-
-Todo tiene defaults que apuntan a la app ya desplegada, para que `radar-mcp`
-funcione sin configurar nada. Lo que sí conviene cambiar en cada instalación
-es `RADAR_API_KEY` (cuando exista auth) y el presupuesto de caracteres.
-"""
 
 import os
 from dataclasses import dataclass
@@ -35,9 +29,6 @@ class Settings:
     api_key: str = ""
     timeout: float = 30.0
 
-    # Presupuesto de contenido por respuesta. ~8.000 chars ≈ 2.000 tokens:
-    # cabe de sobra en la ventana del agente sin vaciarlo, y lo que se pasa se
-    # dice explícitamente con `truncated`, para que pida el resto si lo quiere.
     max_content_chars: int = 8_000
 
     # Cuántos items trae radar_search por defecto (la API tope 50).
@@ -46,8 +37,6 @@ class Settings:
     # sync está apagado por defecto: consume cuota de YouTube y hace scraping.
     enable_sync: bool = False
 
-    # Cambiar los temas que Radar sigue (radar_track). Se puede apagar con
-    # RADAR_ENABLE_TRACKING=0 para dejar el servidor en solo lectura.
     enable_tracking: bool = True
 
     @property

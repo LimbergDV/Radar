@@ -1,9 +1,3 @@
-"""Tests del caso de uso de YouTube.
-
-Regresion principal: la duracion ISO y el filtro de idioma/Shorts, que antes
-vivian dentro del fetcher sin test y de los que dependia que el feed no se
-llenara de Shorts de 30 segundos.
-"""
 
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -147,10 +141,6 @@ async def test_search_uses_configured_days_back(monkeypatch, days_back):
 
 @pytest.mark.asyncio
 async def test_search_makes_one_request_per_keyword_and_language(monkeypatch):
-    """Regresion: las keywords se unian con '|' y YouTube lo leia como texto.
-
-    Una sola consulta devolvia 2 resultados frente a 187 con una por keyword.
-    """
     captured = _install_fake_client(monkeypatch, status=200)
 
     config = YouTubeConfig(keywords=["ia", "ml", "claude"], languages=["es", "en"])
@@ -200,11 +190,6 @@ async def test_search_invalid_key_does_not_blame_quota(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_search_raises_when_quota_returns_no_candidates(monkeypatch):
-    """Cuota agotada a medias y sin resultados tampoco es un sync vacio normal.
-
-    Una busqueda responde 429 y la otra 200 con cero items: no es que no haya
-    noticias, es que no se pudo preguntar del todo.
-    """
     _install_fake_client(
         monkeypatch,
         status=200,
@@ -334,11 +319,6 @@ def test_build_video_returns_none_without_id():
 
 @pytest.mark.asyncio
 async def test_pipeline_reuses_stored_transcript_without_calling_apis(monkeypatch):
-    """Regresion: cada sync volvia a pedir la transcripcion de TODOS los videos.
-
-    Con la via gratuita bloqueada en Railway, eso gastaba la cuota mensual de
-    RapidAPI en pocas pasadas.
-    """
     from src.infrastructure.external import youtube_api
 
     fetcher_attrs: dict = {}

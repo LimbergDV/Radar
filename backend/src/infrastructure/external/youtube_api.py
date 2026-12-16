@@ -1,9 +1,3 @@
-"""Pipeline de YouTube: resolver handles, buscar candidatos, enriquecer en lotes
-de 50 y filtrar/transcribir.
-
-Los criterios de filtrado viven en `core/use_cases/sync_youtube.py`; aqui solo
-hay red.
-"""
 
 import asyncio
 from collections.abc import Awaitable, Callable
@@ -26,24 +20,14 @@ REQUEST_TIMEOUT = 30.0
 SEARCH_MAX_RESULTS = 50
 ENRICH_BATCH_SIZE = 50
 NO_TRANSCRIPT = "Transcripción no disponible"
-# De dónde salió el texto, para el log del pipeline y para poder auditar cuánta
-# cuota de RapidAPI se está gastando.
 FREE_TRANSCRIPT_SOURCE = "youtube-transcript-api"
 RAPIDAPI_TRANSCRIPT_SOURCE = "rapidapi"
 # La transcripcion ya estaba en la base de datos y no se volvio a pedir.
 STORED_TRANSCRIPT_SOURCE = "guardada"
-# search.list cuesta 100 unidades contra la cuota diaria de 10.000; videos.list,
-# 1. Se loguea porque el numero de peticiones depende de la config del usuario.
 SEARCH_UNIT_COST = 100
 
 
 def _describe_api_error(response) -> str:
-    """Traduce un error de la API de YouTube a algo accionable.
-
-    Se mira el cuerpo ANTES que el status: una API key invalida responde 400
-    (no 403) con 'API key not valid', asi que un mapeo por status suelto
-    acabaria recomendando tocar la cuota cuando el problema es la credencial.
-    """
     status = response.status_code
     lowered = (response.text or "")[:400].lower()
 
@@ -81,8 +65,6 @@ class YouTubeFetcher:
             raise ValueError("Falta configurar YOUTUBE_API_KEY en el archivo .env")
         self.api_key = api_key
         self.base_url = "https://youtube.googleapis.com/youtube/v3"
-        # Lo pone `_fetch_search_candidates`: False si alguna busqueda fallo. El
-        # service lo usa para no podar el feed con un resultado parcial.
         self.last_run_complete = True
 
     def _client(self) -> httpx.AsyncClient:
@@ -127,15 +109,6 @@ class YouTubeFetcher:
         config: YouTubeConfig,
         channel_ids: list[str],
     ) -> list[dict]:
-        """Busqueda concurrente por canal y por keyword/idioma.
-
-        OJO: una peticion POR KEYWORD, no una con las keywords unidas por '|'.
-        YouTube no interpreta '|' como OR: lo trata como texto literal y una
-        consulta como "ia | ml | chatgpt -shorts" devuelve casi nada (2 hits
-        medidos, frente a 187 con una peticion por keyword). El coste es que
-        search.list vale 100 unidades por peticion, asi que el numero de
-        keywords por idioma es el que manda en la cuota diaria.
-        """
         published_after = (
             datetime.now(timezone.utc) - timedelta(days=max(1, config.days_back))
         ).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -212,9 +185,6 @@ class YouTubeFetcher:
                     seen_ids.add(video_id)
                     items.append(item)
 
-        # Si TODAS las peticiones fallaron, no es "no hay nada nuevo": la causa
-        # hay que decirla. Sin esto, agotar la cuota devolvia un sync 'exitoso'
-        # con 0 videos, igual que pasaba con la config vacia.
         if responses and len(failures) == len(responses):
             detail = ", ".join(sorted(set(failures)))
             raise YouTubeApiError(
@@ -222,9 +192,6 @@ class YouTubeFetcher:
                 f"{len(responses)} búsquedas ({detail}).{_quota_hint(detail)}"
             )
 
-        # Cuota agotada a medias: unas búsquedas pasan y otras no. Si además no
-        # sale ningún candidato, el sync devolvería 0 items y parecería que no
-        # hay contenido nuevo, cuando en realidad no se pudo ni preguntar.
         if not items and quota_errors:
             raise YouTubeApiError(
                 f"Cuota diaria de la API de YouTube agotada: {quota_errors} de "
@@ -299,8 +266,6 @@ class YouTubeFetcher:
             video_id = item["id"]
             snippet = item.get("snippet") or {}
 
-            # Ya la tenemos guardada: no se vuelve a pedir. Sin esto cada sync
-            # pagaba RapidAPI otra vez por los mismos videos.
             stored = (known.get(video_id) or "").strip()
             if stored and stored != NO_TRANSCRIPT:
                 return uc.build_video(item, stored, synced_at), None, STORED_TRANSCRIPT_SOURCE
@@ -320,12 +285,6 @@ class YouTubeFetcher:
 
     @staticmethod
     def _log_transcript_summary(results: list[tuple[str | None, str]]) -> None:
-        """Reporta cuántas transcripciones se obtuvieron, de dónde y qué falló.
-
-        Sin esto el fallo se tragaba en silencio y parecía que los videos no
-        tienen transcripción, cuando lo habitual es que YouTube esté limitando
-        la IP (IpBlocked) y quien salve el video sea el fallback de RapidAPI.
-        """
         total = len(results)
         if not total:
             return
@@ -369,13 +328,6 @@ def _describe_sources(results: list[tuple[str | None, str]]) -> str:
 
 
 def fetch_transcript(video_id: str, languages: list[str]) -> tuple[str, str | None]:
-    """Devuelve (texto, error) usando `youtube-transcript-api`. Sin coste.
-
-    OJO: en `youtube-transcript-api` 1.x el metodo de clase `get_transcript` ya
-    no existe y la API es instancia + `.fetch(...)`. Antes se llamaba al viejo y
-    un `except Exception` convertia el fallo en "no disponible" para todos los
-    videos.
-    """
     try:
         from youtube_transcript_api import YouTubeTranscriptApi
 
@@ -394,15 +346,6 @@ async def resolve_transcript(
     languages: list[str],
     preferred_lang: str | None = None,
 ) -> tuple[str, str | None, str]:
-    """Obtiene la transcripción: gratis primero, RapidAPI solo si falla.
-
-    Devuelve `(texto, error, fuente)`. El orden importa porque la cuota del plan
-    free son ~100 peticiones al mes: gastarlas en videos que la vía gratuita ya
-    resolvía dejaría sin fallback a los que de verdad lo necesitan.
-
-    La llamada gratuita va en un hilo porque `youtube-transcript-api` es
-    síncrona y bloquea el event loop.
-    """
     text, error = await asyncio.to_thread(fetch_transcript, video_id, languages)
     if text != NO_TRANSCRIPT:
         return text, None, FREE_TRANSCRIPT_SOURCE
@@ -414,8 +357,6 @@ async def resolve_transcript(
     if paid_text:
         return paid_text, None, RAPIDAPI_TRANSCRIPT_SOURCE
 
-    # El motivo útil es el de la vía gratuita cuando el fallback ni siquiera
-    # llegó a ejecutarse (sin key o sin cuota): ahí `paid_error` lo dice.
     motivo = error or "desconocido"
     if paid_error not in (None, "sin_transcripcion"):
         motivo = f"{motivo}/{paid_error}"
@@ -427,14 +368,6 @@ async def sync_pipeline(
     api_key: str,
     known_transcripts: Callable[[list[str]], Awaitable[dict[str, str]]] | None = None,
 ) -> tuple[list[YouTubeVideo], bool]:
-    """Ejecuta el pipeline completo y devuelve (videos listos, busqueda completa).
-
-    `busqueda completa` es False si alguna peticion de busqueda fallo: en ese
-    caso el caller no debe podar el feed, porque faltarian resultados validos.
-    `known_transcripts` permite reutilizar transcripciones ya guardadas.
-    """
-    # Antes de gastar cuota ni tiempo: si no hay nada que buscar, esto no es un
-    # feed vacio sino una config sin configurar.
     ensure_youtube_searchable(config)
 
     fetcher = YouTubeFetcher(api_key=api_key)

@@ -84,8 +84,6 @@ class PaperRepository(PaperRepositoryBase):
         ]
 
         stmt = insert(PaperModel).values(values)
-        # Un abstract o AI summary vacío no debe borrar el que ya teníamos: la
-        # búsqueda a veces devuelve menos campos que el Daily Papers.
         stmt = stmt.on_conflict_do_update(
             index_elements=["id"],
             set_={

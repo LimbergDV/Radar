@@ -1,14 +1,3 @@
-"""Prueba de humo contra la API REAL de Radar en Railway.
-
-Estos tests no usan mocks: hablan con la app desplegada y demuestran que el
-MVP funciona de verdad. Se saltan salvo que se pida explícitamente:
-
-    RADAR_LIVE=1 pytest tests/test_live.py -q
-
-Si alguno falla, revisar primero si el backend está caído (el propio fallo lo
-dice: un RadarError con 502 o timeout). Fallar aquí significa o que la app se
-rompió, o que cambió la API.
-"""
 
 import os
 import sys
@@ -98,8 +87,6 @@ class TestContentIsReadable:
         result = await live_tools.get_readme(full_name, query="install")
         assert result["total_chars"] > 1_000
         assert result["untrusted"] is True
-        # Puede no aparecer "install" en ese README concreto; lo que no puede
-        # pasar es que la herramienta se rompa o devuelva el texto entero.
         assert "matches" in result
         assert all("offset" in m and "snippet" in m for m in result["matches"])
 
@@ -118,12 +105,6 @@ class TestContentIsReadable:
 
     @pytest.mark.asyncio
     async def test_a_news_article_has_body_text(self, live_tools):
-        """Es lo que arreglamos: noticias que se pueden leer.
-
-        Se recorren varias porque en produccion solo ~60% son legibles (el resto
-        son paywalls o sitios que bloquean el rastreo). El invariante que importa
-        es que las que lo son, se entreguen con su texto.
-        """
         found = await live_tools.search(source="news", limit=5)
         readable = 0
 

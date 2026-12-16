@@ -27,15 +27,6 @@ export class GithubDetailComponent {
 
   protected readonly resource = useRouteResource(this.id, (id) => this.api.getRepo(id));
 
-  /**
-   * README ya convertido de markdown a HTML y saneado.
-   *
-   * Es `computed` y no un signal con caché manual a propósito: así, al cambiar
-   * de repo en la misma vista, se recalcula en vez de dejar el anterior.
-   *
-   * `bypassSecurityTrustHtml` es seguro aquí porque `renderReadme` pasa el HTML
-   * por DOMPurify antes de devolverlo.
-   */
   protected readonly readmeHtml = computed<SafeHtml | null>(() => {
     const repo = this.resource.data();
     if (!repo?.readme) {

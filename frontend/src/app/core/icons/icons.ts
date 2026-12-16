@@ -27,13 +27,6 @@ import {
   Youtube,
 } from 'lucide-angular';
 
-/**
- * Registro central de iconos. La librería trae 1700; aquí sólo se registran los
- * que la app usa, así el bundle no los arrastra.
- *
- * Se registra en `app.config.ts` con `LucideAngularModule.pick()`, y los
- * componentes standalone usan `name="..."` (no `[img]`, que espera el nodo).
- */
 export const RADAR_ICONS = {
   Activity,
   ArrowLeft,

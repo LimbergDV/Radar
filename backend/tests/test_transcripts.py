@@ -1,13 +1,3 @@
-"""Tests del fallback de transcripciones (RapidAPI).
-
-Cubre justo lo que no se puede probar contra el proveedor real sin gastar
-cuota: el parseo de la respuesta, el motivo del fallo y, sobre todo, los dos
-frenos de gasto —el tope mensual de la app y el contador que reporta el propio
-proveedor—.
-
-La cuota del plan free son ~100 peticiones al mes: un bug aquí se paga en
-silencio dejando al feed sin transcripciones hasta el mes siguiente.
-"""
 
 import httpx
 import pytest
@@ -20,12 +10,6 @@ from src.infrastructure.external import youtube_api
 
 @pytest.fixture(autouse=True)
 def _clean_provider(monkeypatch):
-    """Key configurada y contador a cero en cada test.
-
-    El contador es estado de módulo a propósito (sobrevive entre peticiones
-    dentro del mismo proceso), así que sin reiniciarlo un test contaminaría al
-    siguiente.
-    """
     monkeypatch.setattr(settings, "rapidapi_key", "test-key", raising=False)
     monkeypatch.setattr(settings, "rapidapi_transcript_budget", 100, raising=False)
     monkeypatch.setattr(rapid, "_budget", rapid._Budget(), raising=False)
@@ -242,8 +226,6 @@ class TestPickTranscriptLanguage:
         assert pick_transcript_language("en", []) == "en"
 
     def test_falls_back_to_the_first_configured_language(self):
-        # 'ja' no está configurado: mejor pedir 'es' que dejar que el proveedor
-        # elija una pista cualquiera.
         assert pick_transcript_language("ja", ["es", "en"]) == "es"
 
     def test_handles_a_video_without_declared_language(self):

@@ -19,11 +19,6 @@ NO_TRANSCRIPT = "Transcripción no disponible"
 
 
 def _to_config_entity(model: YouTubeConfigModel) -> YouTubeConfig:
-    """Proyecta el modelo de configuracion a la entidad de dominio.
-
-    `get_config` y `update_config` devuelven las dos la misma entidad; duplicar
-    el mapeo hacia que se desincronicen al anadir un campo.
-    """
     return YouTubeConfig(
         keywords=list(model.keywords or []),
         channel_ids=list(model.channel_ids or []),
@@ -82,8 +77,6 @@ class YouTubeRepository(YouTubeRepositoryBase):
         ]
 
         stmt = insert(YouTubeVideoModel).values(values)
-        # No pisamos una transcripcion real, pero el placeholder si se reintenta
-        # (YouTube a veces habilita la transcripcion despues).
         stmt = stmt.on_conflict_do_update(
             index_elements=["id"],
             set_={
@@ -111,8 +104,6 @@ class YouTubeRepository(YouTubeRepositoryBase):
         return {video_id: (text or "") for video_id, text in result.all()}
 
     async def delete_videos_not_in(self, video_ids: list[str]) -> int:
-        # Sin ids no se borra nada: un batch vacio puede ser un fallo de red, no
-        # una senal de que el feed deba quedar vacio.
         if not video_ids:
             return 0
 

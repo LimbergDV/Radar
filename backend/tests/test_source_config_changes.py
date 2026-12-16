@@ -1,13 +1,3 @@
-"""Regresion: cambiar la configuracion debe cambiar el feed.
-
-Las fuentes guardaban lo que alguna vez devolvio una busqueda y nunca lo
-borraban, asi que al cambiar keywords/consulta el contenido viejo seguia
-mezclado con el nuevo. Estos tests fijan el contrato:
-
-- Si cambian los criterios de busqueda, el feed de esa fuente se vacia.
-- Si se guarda la misma config (aunque venga en otro orden), no se vacia.
-- En el sync, los items que ya no devuelve la busqueda se podan.
-"""
 
 from datetime import datetime, timezone
 from types import SimpleNamespace
@@ -17,9 +7,6 @@ import pytest
 NOW = datetime(2026, 11, 13, 12, 0, tzinfo=timezone.utc)
 
 
-# --------------------------------------------------------------------------
-# Noticias
-# --------------------------------------------------------------------------
 
 
 def _news_payload(**overrides):
@@ -143,9 +130,6 @@ async def test_news_changing_only_max_results_does_not_clear(monkeypatch):
     assert calls["cleared"] == 0
 
 
-# --------------------------------------------------------------------------
-# GitHub
-# --------------------------------------------------------------------------
 
 
 def _github_payload(**overrides):
@@ -341,9 +325,6 @@ async def test_github_delete_not_in_with_empty_ids_is_noop():
     assert await repo.delete_repos_not_in([]) == 0
 
 
-# --------------------------------------------------------------------------
-# Papers
-# --------------------------------------------------------------------------
 
 
 def _papers_payload(**overrides):
@@ -465,11 +446,6 @@ async def test_papers_sync_prunes_papers_outside_current_search(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_papers_daily_does_not_hide_keyword_results(monkeypatch):
-    """Con Daily + búsqueda activas, el feed debe incluir las dos vías.
-
-    El Daily se ordenaba por votos y acaparaba el límite, así que cambiar las
-    keywords no tenía efecto visible.
-    """
     from datetime import timedelta
 
     from src.core.entities.config import PaperConfig
@@ -511,11 +487,6 @@ async def test_papers_daily_does_not_hide_keyword_results(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_papers_keywords_filter_the_daily_feed(monkeypatch):
-    """El Daily Papers es curado y siempre de IA: las keywords deben filtrarlo.
-
-    La búsqueda de HF devuelve papers viejos que la ventana descarta, así que
-    sin filtrar el Daily el feed no cambiaba nunca al editar las keywords.
-    """
     from datetime import timedelta
 
     from src.core.entities.config import PaperConfig

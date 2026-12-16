@@ -1,15 +1,3 @@
-"""Resolucion de la URL real de un articulo de Google News.
-
-El RSS entrega links que no apuntan al medio, sino a un token opaco
-(`news.google.com/rss/articles/CBMi...AU_yqL...`) que no redirige por HTTP: la
-pagina es una app que lo resuelve en el cliente via RPC. A 2026-10 ese RPC
-(`batchexecute`) devuelve `null` en todas sus variantes, asi que la decodificacion
-no es fiable.
-
-Probamos las dos tecnicas conocidas (payload base64 de los GUIDs antiguos, y el
-RPC actual) por si Google revierte el bloqueo. Si ninguna funciona devolvemos
-None y el pipeline guarda el link de Google, que abre en el navegador.
-"""
 
 import base64
 import binascii
@@ -64,14 +52,6 @@ def _decode_legacy_payload(token: str) -> str | None:
 
 
 def _decode_via_batchexecute(token: str) -> str | None:
-    """RPC actual de Google: pide la URL real usando la firma de la pagina.
-
-    Se abre su propio `httpx.Client` sincrono a proposito: esta funcion corre en
-    un thread (`asyncio.to_thread`), asi que no puede usar el cliente asincrono
-    que le pasa `resolve_real_url`. Antes se recibia ese cliente asincrono aqui y
-    `page.status_code` reventaba con AttributeError sobre una corrutina, o sea
-    que este decoder nunca funciono.
-    """
     try:
         with httpx.Client(
             headers={"User-Agent": _USER_AGENT},
@@ -138,11 +118,6 @@ async def resolve_real_url(
     google_news_url: str,
     client: httpx.AsyncClient | None = None,
 ) -> str | None:
-    """Devuelve la URL real del medio, o None si no se pudo resolver.
-
-    `client` se conserva por compatibilidad con los llamadores, pero no se usa:
-    la decodificacion sync corre en su propio thread con su propio cliente.
-    """
     del client  # kept for call-site compatibility
     token = extract_token(google_news_url)
     if not token:

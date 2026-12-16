@@ -78,11 +78,6 @@ export class SyncButtonComponent {
   readonly variant = input<'solid' | 'ghost'>('solid');
   readonly label = input<string>('Sincronizar');
 
-  /**
-   * Se ejecuta antes del sync y, si rechaza, no se sincroniza.
-   * Lo usan los formularios de configuración para que "Guardar y sincronizar"
-   * guarde de verdad en vez de sincronizar con los valores viejos.
-   */
   readonly before = input<(() => Promise<unknown>) | null>(null);
 
   protected readonly running = signal(false);
@@ -115,8 +110,6 @@ export class SyncButtonComponent {
 
       const results: SyncResult[] = [];
 
-      // En serie y no en paralelo: las APIs externas tienen rate limit y un
-      // burst simultáneo lo agota.
       for (const source of sources) {
         results.push(await new Promise<SyncResult>((resolve, reject) => {
           this.endpoints[source]().subscribe({ next: resolve, error: reject });
@@ -141,7 +134,6 @@ export class SyncButtonComponent {
         this.synced()?.(result);
       }
     } catch {
-      // El interceptor ya notificó el error; aquí sólo liberamos el botón.
     } finally {
       this.running.set(false);
     }

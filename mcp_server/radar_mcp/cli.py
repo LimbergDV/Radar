@@ -1,19 +1,3 @@
-"""CLI para probar el servidor MCP a mano, sin depender de ningún agente.
-
-Sirve para dos cosas:
-1. Comprobar que la API responde ANTES de conectar Claude Code / Antigravity.
-2. Explorar el contenido desde la terminal cuando no quieres abrir un IDE.
-
-    python -m radar_mcp.cli stats
-    python -m radar_mcp.cli discover "agentes de IA" --sources youtube,github
-    python -m radar_mcp.cli track github --topics "agentes,llm" --sync
-    python -m radar_mcp.cli search --source news --limit 5
-    python -m radar_mcp.cli repo NousResearch/hermes-agent --full
-    python -m radar_mcp.cli readme NousResearch/hermes-agent --query install
-    python -m radar_mcp.cli article <id> --full
-    python -m radar_mcp.cli paper 2610.36082 --full
-    python -m radar_mcp.cli context readme:NousResearch/hermes-agent --limit 800
-"""
 
 import argparse
 import asyncio

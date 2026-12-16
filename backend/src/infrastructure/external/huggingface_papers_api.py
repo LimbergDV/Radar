@@ -1,13 +1,3 @@
-"""Cliente de la API pública de papers de Hugging Face.
-
-Dos vías, ambas sin autenticación:
-
-- `/api/daily_papers?date=YYYY-MM-DD`: feed curado del día.
-- `/api/papers/search?q=...`: búsqueda por relevancia.
-
-Ninguna entrega el PDF ni el texto completo, sólo abstract + AI summary +
-metadatos, que es justo lo que Radar guarda y enlaza.
-"""
 
 from datetime import datetime, timedelta, timezone
 
@@ -33,11 +23,6 @@ class HuggingFacePapersFetcher:
     async def fetch_daily(
         self, client: httpx.AsyncClient, days_back: int
     ) -> tuple[list[dict], int, int]:
-        """Entradas del Daily Papers para los últimos N días.
-
-        Devuelve `(entradas, peticiones_ok, peticiones_fallidas)` para que el
-        pipeline pueda distinguir "no hay papers" de "HF está caído".
-        """
         today = datetime.now(timezone.utc).date()
         entries: list[dict] = []
         ok = failures = 0
@@ -95,13 +80,6 @@ class HuggingFacePapersFetcher:
         return entries, ok, failures
 
     async def sync_pipeline(self, config: PaperConfig) -> list[HuggingFacePaper]:
-        """Daily + búsqueda, deduplicado y recortado a la ventana configurada.
-
-        Cuando las dos vías están activas se reserva la mitad del feed para la
-        búsqueda por keywords. Sin eso, el Daily (curado y siempre sobre IA)
-        acaparaba el ranking por votos y cambiar las keywords no tenía ningún
-        efecto visible en el feed.
-        """
         daily: list[HuggingFacePaper] = []
         search: list[HuggingFacePaper] = []
         ok = failures = 0
@@ -141,9 +119,6 @@ class HuggingFacePapersFetcher:
                 f"({failures} fallos). Revisa la conectividad del backend."
             )
 
-        # El Daily es curado y siempre trata de IA: si el usuario configuró
-        # keywords, se aplican también aquí o el feed nunca reflejaría su
-        # búsqueda (la de HF devuelve papers viejos que el filtro descarta).
         if config.keywords:
             daily = [p for p in daily if uc.matches_keywords(p, config.keywords)]
             search = [p for p in search if uc.matches_keywords(p, config.keywords)]

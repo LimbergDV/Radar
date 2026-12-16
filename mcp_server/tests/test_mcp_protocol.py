@@ -1,11 +1,3 @@
-"""Prueba de extremo a extremo del protocolo MCP.
-
-No llama a las funciones sueltas: habla MCP de verdad (tools, recursos,
-respuestas) contra la API real. Es lo que se conecta Claude Code, así que si
-esto pasa, lo que verrán ellos funciona.
-
-    RADAR_LIVE=1 pytest tests/test_mcp_protocol.py -q
-"""
 
 import json
 import os
@@ -29,11 +21,6 @@ pytestmark = [
 
 
 def payload_of(result) -> dict:
-    """Extrae el dict que devuelve la herramienta vía el protocolo MCP.
-
-    `call_tool` devuelve una lista de bloques de contenido; en el primero va
-    el JSON serializado de lo que devolvió la herramienta.
-    """
     blocks = result if isinstance(result, list) else [result]
     return json.loads(blocks[0].text)
 
@@ -167,8 +154,6 @@ async def test_schema_resource_is_readable(server):
 @pytest.mark.asyncio
 async def test_config_resource_is_valid_json(server):
     config = json.loads(resource_text(await server.read_resource("radar://config")))
-    # Se compara contra VALID_SOURCES y no contra una lista escrita a mano:
-    # la anterior se quedó sin "papers" al añadir esa fuente.
     assert set(config) == set(VALID_SOURCES)
     assert isinstance(config["youtube"]["keywords"], list)
 

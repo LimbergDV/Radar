@@ -21,12 +21,7 @@ class YouTubeServiceError(Exception):
 
 
 class YouTubeSetupError(YouTubeServiceError):
-    """La configuracion no permite sincronizar (sin keywords ni canales).
-
-    Es un error de setup, no del gateway, asi que el router lo devuelve como
-    4xx: con 502 nginx lo confundia con un backend caido y sustituia el
-    mensaje accionable por su pagina de error.
-    """
+    """La configuracion no permite sincronizar (sin keywords ni canales)."""
 
 
 class YouTubeService:
@@ -50,13 +45,9 @@ class YouTubeService:
                 known_transcripts=self.repo.get_transcripts,
             )
         except YouTubeConfigError as exc:
-            # Config sin objetivos de busqueda. No es un fallo de la API de
-            # YouTube sino de setup, y el usuario tiene que poder leerlo.
             logger.warning("Sincronizacion de YouTube cancelada: %s", exc)
             raise YouTubeSetupError(str(exc)) from exc
         except YouTubeApiError as exc:
-            # Cuota/credenciales/red. Sin esto el sync devolveria 'exitoso' con 0
-            # videos y pareceria que no hay contenido nuevo.
             logger.error("Fallo la API de YouTube: %s", exc)
             raise YouTubeServiceError(str(exc)) from exc
         except ValueError:
@@ -69,9 +60,6 @@ class YouTubeService:
             await self.repo.save_videos(videos)
 
             if complete:
-                # El feed refleja las keywords actuales: lo que ya no devuelve la
-                # busqueda se borra. Con una busqueda parcial no se poda, porque
-                # faltarian resultados de las peticiones que fallaron.
                 removed = await self.repo.delete_videos_not_in([v.id for v in videos])
                 if removed:
                     logger.info("YouTube: %d videos fuera de la busqueda actual eliminados", removed)
@@ -81,8 +69,6 @@ class YouTubeService:
                     "resultados de busquedas que fallaron"
                 )
 
-        # La fecha se actualiza solo si el pipeline llego al final: asi un fallo
-        # no evita que se reintente en la proxima pasada del scheduler.
         config.last_search_at = _now()
         await self.repo.update_config(config)
 
@@ -104,15 +90,6 @@ class YouTubeService:
         return await self.repo.get_videos(limit, offset, language)
 
     async def backfill_transcripts(self, limit: int = 20) -> dict:
-        """Rellena transcripciones de videos que quedaron sin texto.
-
-        Va bajo demanda (endpoint y tool del MCP) en vez de en cada sync: la
-        cuota del fallback es de ~100 peticiones al mes, y gastarla de golpe
-        dejaría al sync diario sin plan B justo cuando YouTube le bloquee la IP.
-
-        Se procesan del más nuevo al más antiguo porque son los que el usuario
-        ve primero en el feed.
-        """
         limit = max(1, min(limit, 50))
         config = await self.repo.get_config()
         languages = config.languages or ["es", "en"]
@@ -173,12 +150,6 @@ class YouTubeService:
         return await self.repo.update_config(config)
 
     async def clear_videos(self) -> int:
-        """Vacia el feed de YouTube.
-
-        Se llama cuando cambian keywords/canales/idiomas: lo guardado responde a
-        una busqueda que ya no es la del usuario, y dejarlo mezclado con lo nuevo
-        es peor que un feed vacio hasta la proxima sincronizacion.
-        """
         removed = await self.repo.delete_all_videos()
         logger.info("YouTube: feed vaciado (%d videos) por cambio de criterios", removed)
         return removed

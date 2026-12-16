@@ -48,8 +48,6 @@ function toParams(options: object): HttpParams {
   return params;
 }
 
-/** Gateway único hacia el backend. Ningún componente usa HttpClient directo:
- *  si mañana cambia una ruta o la forma de la respuesta, se toca este archivo. */
 @Injectable({ providedIn: 'root' })
 export class RadarApiService {
   private readonly http = inject(HttpClient);

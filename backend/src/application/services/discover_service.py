@@ -1,9 +1,3 @@
-"""Servicio del buscador en vivo: reparte la consulta entre las fuentes.
-
-Es deliberadamente independiente de la base de datos. El buscador responde
-"que hay de este tema en YouTube / GitHub / Hugging Face / noticias ahora
-mismo", sin esperar a que el scheduler sincronice ni ensuciar el feed.
-"""
 
 import asyncio
 import time
@@ -18,8 +12,6 @@ logger = get_logger(__name__)
 
 VALID_SOURCES = ("youtube", "news", "github", "papers")
 
-# Las busquedas se cachean unos minutos: un agente suele repetir la misma
-# consulta al hilar varias llamadas, y YouTube cuesta 100 unidades por search.
 DEFAULT_CACHE_TTL = 300
 CACHE_MAX_ENTRIES = 128
 
@@ -208,8 +200,6 @@ class DiscoverService:
             logger.exception("Buscador %s fallo de forma inesperada", source)
             return [], f"{source} fallo: {exc}", False
 
-        # Solo se cachea lo que salio bien; un error de cuota no debe quedarse
-        # cinco minutos pegado.
         _cache_set(key, items)
         return items, None, False
 

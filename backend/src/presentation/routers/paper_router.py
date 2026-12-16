@@ -61,8 +61,6 @@ async def update_papers_config(
     service = PaperService(db)
     current = await service.get_config()
 
-    # Keywords, ventana y vías activas definen QUÉ papers entran. Si cambian,
-    # lo guardado ya no responde a lo que pide el usuario.
     search_changed = _search_signature(current) != _search_signature(payload)
 
     current.keywords = payload.keywords

@@ -1,9 +1,3 @@
-"""Configuración centralizada de logging.
-
-Sustituye a los `print()` que había dispersos por el código: ahora los mensajes
-van a stdout con timestamp y nivel, y el pipeline deja de ser invisible cuando
-corres en Docker o en el servidor.
-"""
 
 import logging
 import sys

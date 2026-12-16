@@ -134,8 +134,6 @@ class GitHubRepository(GitHubRepositoryBase):
         return result.rowcount or 0
 
     async def delete_repos_not_in(self, repo_ids: list[int]) -> int:
-        # Sin ids no se borra nada: una busqueda vacia puede ser un fallo de red
-        # o un rate limit, no una senal de que el feed deba quedar vacio.
         if not repo_ids:
             return 0
 
